@@ -8,6 +8,7 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,6 +23,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -36,6 +38,8 @@ import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
@@ -89,7 +93,8 @@ object ChapterCache {
     val map = HashMap<String, List<SChapter>>()
 
     fun get(key: String): List<SChapter> = map[key]
-        ?: com.rungo.manhwa.data.MetaCache.get(key)?.let { com.rungo.manhwa.data.MetaCache.toChapters(it) }
+        ?: (com.rungo.manhwa.data.MetaCache.get(key) ?: App.instance.downloads.entry(key))
+            ?.let { com.rungo.manhwa.data.MetaCache.toChapters(it) }
             ?.takeIf { it.isNotEmpty() }?.also { map[key] = it }
         ?: emptyList()
 }
@@ -107,7 +112,16 @@ class DetailState(var manga: MangaRef) {
 
     /** Mostra na hora o que está no cache; a rede só é consultada se estiver velho (ou se pedirem). */
     private fun restoreFromCache(): Boolean {
-        val e = com.rungo.manhwa.data.MetaCache.get(manga.key) ?: return false
+        val e = com.rungo.manhwa.data.MetaCache.get(manga.key)
+            ?: App.instance.downloads.entry(manga.key)
+            ?: App.instance.downloads.chaptersOf(manga.key).takeIf { it.isNotEmpty() }?.let { dl ->
+                // só capítulos baixados (sem detalhes): monta o mínimo para abrir offline
+                chapters = dl
+                ChapterCache.map[manga.key] = dl
+                fromCache = true
+                return false
+            }
+            ?: return false
         if (e.hasDetails && details == null) details = com.rungo.manhwa.data.MetaCache.toManga(e)
         if (chapters.isEmpty() && e.chapters.isNotEmpty()) {
             chapters = com.rungo.manhwa.data.MetaCache.toChapters(e)
@@ -138,7 +152,7 @@ class DetailState(var manga: MangaRef) {
                     title = manga.title
                     thumbnail_url = manga.thumbnailUrl
                 }
-                val update = withContext(Dispatchers.IO) { src.getMangaUpdate(sm, emptyList(), true, true) }
+                val update = withContext(Dispatchers.IO) { com.rungo.manhwa.data.SourceCalls.mangaUpdate(src, sm, true, true) }
                 val d = update.manga
                 // url/title são lateinit e algumas fontes não os preenchem nos detalhes
                 if (runCatching { d.title }.getOrNull().isNullOrBlank()) d.title = manga.title
@@ -189,6 +203,36 @@ fun DetailScreen(state: DetailState, coverKey: String? = null) {
     val twoPane = isExpandedLayout()
     val infoState = rememberLazyListState()
     val headerState = if (twoPane) infoState else listState
+    val downloads = App.instance.downloads
+    val downloaded by downloads.downloaded.collectAsState()
+    val dlStatus by downloads.status.collectAsState()
+    val cats by lib.categories.collectAsState()
+    var picking by remember { mutableStateOf(false) }
+    // seleção de capítulos (toque longo): ações em lote
+    var selected by remember { mutableStateOf(setOf<String>()) }
+    val selecting = selected.isNotEmpty()
+    androidx.activity.compose.BackHandler(selecting) { selected = emptySet() }
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val notifPermission = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
+    ) { }
+    /** Põe na fila; na primeira vez pede permissão de notificação (para mostrar o progresso). */
+    fun download(list: List<SChapter>) {
+        if (list.isEmpty()) return
+        if (android.os.Build.VERSION.SDK_INT >= 33 &&
+            androidx.core.content.ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.POST_NOTIFICATIONS) !=
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) {
+            notifPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+        }
+        haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+        downloads.enqueue(state.manga, list, state.chapters)
+        android.widget.Toast.makeText(
+            ctx,
+            if (list.size == 1) "Baixando ${list[0].name}" else "${list.size} capítulos na fila de download",
+            android.widget.Toast.LENGTH_SHORT,
+        ).show()
+    }
 
     LaunchedEffect(Unit) { state.load() }
 
@@ -223,7 +267,7 @@ fun DetailScreen(state: DetailState, coverKey: String? = null) {
         containerColor = bg,
         floatingActionButton = {
             AnimatedVisibility(
-                visible = chapters.isNotEmpty(),
+                visible = chapters.isNotEmpty() && !selecting,
                 enter = scaleIn(MaterialTheme.motionScheme.fastSpatialSpec()) + fadeIn(),
                 exit = scaleOut() + fadeOut(),
             ) {
@@ -338,6 +382,8 @@ fun DetailScreen(state: DetailState, coverKey: String? = null) {
                         onCheckedChange = {
                             haptic.performHapticFeedback(if (it) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff)
                             lib.toggleFavorite(state.manga)
+                            // ao favoritar, já pergunta a categoria (se houver alguma)
+                            if (it && cats.isNotEmpty()) picking = true
                         },
                         modifier = Modifier.weight(1f).heightIn(min = 56.dp),
                     ) {
@@ -357,6 +403,11 @@ fun DetailScreen(state: DetailState, coverKey: String? = null) {
                         Icon(MigrateIcon, null, Modifier.size(ButtonDefaults.IconSize))
                         Spacer(Modifier.width(ButtonDefaults.IconSpacing))
                         Text("Migrar")
+                    }
+                    if (isFav) {
+                        FilledTonalIconButton(onClick = { picking = true }, modifier = Modifier.size(56.dp)) {
+                            Icon(LabelIcon, "Categorias")
+                        }
                     }
                     if (src is HttpSource) {
                         FilledTonalIconButton(
@@ -405,10 +456,36 @@ fun DetailScreen(state: DetailState, coverKey: String? = null) {
             // Ordenação
             item(key = "sort") {
                 Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-                    Text(
-                        if (state.loading && chapters.isEmpty()) "Carregando capítulos…" else "${chapters.size} capítulos",
-                        style = MaterialTheme.typography.titleLargeEmphasized,
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            if (state.loading && chapters.isEmpty()) "Carregando capítulos…" else "${chapters.size} capítulos",
+                            style = MaterialTheme.typography.titleLargeEmphasized,
+                            modifier = Modifier.weight(1f),
+                        )
+                        if (chapters.isNotEmpty()) {
+                            Box {
+                                var menu by remember { mutableStateOf(false) }
+                                FilledTonalIconButton(onClick = { menu = true }) { Icon(DownloadIcon, "Baixar capítulos") }
+                                androidx.compose.material3.DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                                    val have = downloaded[state.manga.key].orEmpty()
+                                    // ordem de leitura: do mais antigo ao mais novo, a partir de onde parou
+                                    val reading = chapters.asReversed()
+                                    val unread = reading.filter { readState?.read?.contains(it.url) != true }
+                                    val fromResume = resume?.let { r -> reading.dropWhile { it.url != r } } ?: unread
+                                    @Composable fun pick(label: String, list: List<SChapter>) = androidx.compose.material3.DropdownMenuItem(
+                                        text = { Text(label) },
+                                        enabled = list.any { it.url !in have },
+                                        onClick = { menu = false; download(list) },
+                                    )
+                                    pick("Próximo capítulo", fromResume.filter { it.url !in have }.take(1))
+                                    pick("Próximos 5", fromResume.filter { it.url !in have }.take(5))
+                                    pick("Próximos 10", fromResume.filter { it.url !in have }.take(10))
+                                    pick("Não lidos (${unread.size})", unread)
+                                    pick("Todos (${chapters.size})", reading)
+                                }
+                            }
+                        }
+                    }
                     Spacer(Modifier.height(8.dp))
                     ConnectedToggleGroup(
                         options = listOf("Recentes", "Antigos"),
@@ -432,18 +509,34 @@ fun DetailScreen(state: DetailState, coverKey: String? = null) {
             itemsIndexed(shown, key = { _, ch -> ch.url }) { i, ch ->
                 val isRead = readState?.read?.contains(ch.url) == true
                 val isLast = readState?.lastChapterUrl == ch.url
+                val isSel = ch.url in selected
                 // capítulo lido: capa, título e data ficam bem mais escuros e aparece um olho
-                val dim = if (isRead) 0.38f else 1f
+                val dim = if (isRead && !isSel) 0.38f else 1f
                 Row(
                     Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 12.dp, vertical = 1.dp)
                         .clip(groupShape(i, shown.size))
                         .background(
-                            if (isLast) MaterialTheme.colorScheme.primaryContainer
-                            else MaterialTheme.colorScheme.surfaceContainer,
+                            when {
+                                isSel -> MaterialTheme.colorScheme.tertiaryContainer
+                                isLast -> MaterialTheme.colorScheme.primaryContainer
+                                else -> MaterialTheme.colorScheme.surfaceContainer
+                            },
                         )
-                        .clickable { nav.push(Screen.Reader(state.manga, ch.url)) }
+                        .combinedClickable(
+                            onLongClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                selected = if (isSel) selected - ch.url else selected + ch.url
+                            },
+                        ) {
+                            if (selecting) {
+                                haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                                selected = if (isSel) selected - ch.url else selected + ch.url
+                            } else {
+                                nav.push(Screen.Reader(state.manga, ch.url))
+                            }
+                        }
                         .padding(horizontal = 10.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -476,7 +569,7 @@ fun DetailScreen(state: DetailState, coverKey: String? = null) {
                             }
                         }
                     }
-                    if (isRead) {
+                    if (isRead && !selecting) {
                         // toque no olho = desmarcar como lido
                         IconButton(onClick = {
                             haptic.performHapticFeedback(HapticFeedbackType.ToggleOff)
@@ -485,16 +578,35 @@ fun DetailScreen(state: DetailState, coverKey: String? = null) {
                             Icon(EyeIcon, "Lido (toque para desmarcar)", tint = MaterialTheme.colorScheme.primary)
                         }
                     }
+                    if (!selecting) {
+                        ChapterDownloadButton(
+                            done = downloaded[state.manga.key]?.containsKey(ch.url) == true,
+                            status = dlStatus[state.manga.key + "|" + ch.url],
+                            onDownload = { download(listOf(ch)) },
+                            onCancel = { downloads.cancel(state.manga.key, ch.url) },
+                            onDelete = { downloads.delete(state.manga.key, listOf(ch.url)) },
+                            onRetry = { downloads.retryFailed() },
+                        )
+                    }
                 }
             }
         }
         val bar: @Composable () -> Unit = {
-        CollapsingBar(
-            title = d?.title ?: state.manga.title,
-            collapse = collapse,
-            onBack = { nav.pop() },
-            onRefresh = { state.load(force = true) },
-        )
+            if (selecting) {
+                SelectionBar(
+                    count = selected.size,
+                    onClose = { selected = emptySet() },
+                    onSelectAll = { selected = chapters.map { it.url }.toSet() },
+                    onInvert = { selected = chapters.map { it.url }.toSet() - selected },
+                )
+            } else {
+                CollapsingBar(
+                    title = d?.title ?: state.manga.title,
+                    collapse = collapse,
+                    onBack = { nav.pop() },
+                    onRefresh = { state.load(force = true) },
+                )
+            }
         }
         if (!twoPane) {
             LazyColumn(
@@ -523,7 +635,151 @@ fun DetailScreen(state: DetailState, coverKey: String? = null) {
                 ) { chapterItems() }
             }
         }
+        // ações da seleção (embaixo)
+        AnimatedVisibility(
+            visible = selecting,
+            enter = fadeIn() + androidx.compose.animation.slideInVertically { it },
+            exit = fadeOut() + androidx.compose.animation.slideOutVertically { it },
+            modifier = Modifier.align(Alignment.BottomCenter),
+        ) {
+            val sel = chapters.filter { it.url in selected }
+            val have = downloaded[state.manga.key].orEmpty()
+            SelectionActions(
+                onRead = { lib.markRead(state.manga, selected, true); selected = emptySet() },
+                onUnread = { lib.markRead(state.manga, selected, false); selected = emptySet() },
+                // anteriores = mais antigos que o selecionado (a lista vem do mais novo para o mais antigo)
+                onReadBelow = if (sel.size == 1) ({
+                    val i = chapters.indexOfFirst { it.url == sel[0].url }
+                    lib.markRead(state.manga, chapters.drop(i + 1).map { it.url }, true)
+                    selected = emptySet()
+                }) else null,
+                onDownload = if (sel.any { it.url !in have }) ({
+                    download(sel.filter { it.url !in have }.asReversed())
+                    selected = emptySet()
+                }) else null,
+                onDelete = if (sel.any { it.url in have }) ({
+                    downloads.delete(state.manga.key, sel.map { it.url }.filter { it in have })
+                    selected = emptySet()
+                }) else null,
+            )
+        }
       }
+    }
+    if (picking) CategoryPickerSheet(listOf(state.manga), onDismiss = { picking = false })
+}
+
+/** Indicador/ação de download de um capítulo (baixar, progresso, baixado, falhou). */
+@Composable
+private fun ChapterDownloadButton(
+    done: Boolean,
+    status: com.rungo.manhwa.data.Downloads.Status?,
+    onDownload: () -> Unit,
+    onCancel: () -> Unit,
+    onDelete: () -> Unit,
+    onRetry: () -> Unit,
+) {
+    Box {
+        var menu by remember { mutableStateOf(false) }
+        IconButton(onClick = {
+            when {
+                done -> menu = true
+                status is com.rungo.manhwa.data.Downloads.Status.Failed -> menu = true
+                status != null -> onCancel()
+                else -> onDownload()
+            }
+        }) {
+            when {
+                done -> Icon(DownloadDoneIcon, "Baixado", tint = MaterialTheme.colorScheme.primary)
+                status is com.rungo.manhwa.data.Downloads.Status.Running -> androidx.compose.material3.CircularProgressIndicator(
+                    progress = { if (status.total > 0) status.done.toFloat() / status.total else 0f },
+                    modifier = Modifier.size(24.dp),
+                    strokeWidth = 3.dp,
+                )
+                status is com.rungo.manhwa.data.Downloads.Status.Failed ->
+                    Icon(androidx.compose.material.icons.Icons.Default.Warning, "Falhou", tint = MaterialTheme.colorScheme.error)
+                status != null -> androidx.compose.material3.CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
+                else -> Icon(DownloadIcon, "Baixar", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        androidx.compose.material3.DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+            if (status is com.rungo.manhwa.data.Downloads.Status.Failed) {
+                androidx.compose.material3.DropdownMenuItem(
+                    text = { Text("Tentar de novo") },
+                    leadingIcon = { Icon(Icons.Default.Refresh, null) },
+                    onClick = { menu = false; onRetry() },
+                )
+                androidx.compose.material3.DropdownMenuItem(
+                    text = { Text("Cancelar") },
+                    leadingIcon = { Icon(androidx.compose.material.icons.Icons.Default.Clear, null) },
+                    onClick = { menu = false; onCancel() },
+                )
+            } else {
+                androidx.compose.material3.DropdownMenuItem(
+                    text = { Text("Apagar download") },
+                    leadingIcon = { Icon(DeleteIcon, null) },
+                    onClick = { menu = false; onDelete() },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SelectionBar(count: Int, onClose: () -> Unit, onSelectAll: () -> Unit, onInvert: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .statusBarsPadding()
+            .height(64.dp)
+            .padding(horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconButton(onClick = onClose) { Icon(androidx.compose.material.icons.Icons.Default.Clear, "Cancelar seleção") }
+        Text(
+            if (count == 1) "1 selecionado" else "$count selecionados",
+            style = MaterialTheme.typography.titleLargeEmphasized,
+            modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
+        )
+        IconButton(onClick = onSelectAll) { Icon(SelectAllIcon, "Selecionar todos") }
+        IconButton(onClick = onInvert) { Icon(Icons.Default.Refresh, "Inverter seleção") }
+    }
+}
+
+@Composable
+private fun SelectionActions(
+    onRead: () -> Unit,
+    onUnread: () -> Unit,
+    onReadBelow: (() -> Unit)?,
+    onDownload: (() -> Unit)?,
+    onDelete: (() -> Unit)?,
+) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(12.dp)
+            .navigationBarsPadding()
+            .clip(RoundedCornerShape(28.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+            .padding(vertical = 6.dp),
+        horizontalArrangement = Arrangement.SpaceEvenly,
+    ) {
+        SelAction(DoneAllIcon, "Lido", onRead)
+        SelAction(EyeOffIcon, "Não lido", onUnread)
+        if (onReadBelow != null) SelAction(ReadBelowIcon, "Anteriores", onReadBelow)
+        if (onDownload != null) SelAction(DownloadIcon, "Baixar", onDownload)
+        if (onDelete != null) SelAction(DeleteIcon, "Apagar", onDelete)
+    }
+}
+
+@Composable
+private fun SelAction(icon: ImageVector, label: String, onClick: () -> Unit) {
+    Column(
+        Modifier.clip(RoundedCornerShape(16.dp)).clickable(onClick = onClick).padding(horizontal = 10.dp, vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Icon(icon, null)
+        Text(label, style = MaterialTheme.typography.labelMedium)
     }
 }
 

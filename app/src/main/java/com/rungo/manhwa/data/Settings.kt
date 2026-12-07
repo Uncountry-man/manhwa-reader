@@ -202,6 +202,42 @@ class Settings(context: Context) {
         _cropBorders.value = v
     }
 
+    /** Leitor: manter a tela ligada enquanto lê. */
+    private val _readerKeepOn = MutableStateFlow(prefs.getBoolean("readerKeepOn", true))
+    val readerKeepOn: StateFlow<Boolean> = _readerKeepOn.asStateFlow()
+
+    fun setReaderKeepOn(v: Boolean) {
+        prefs.edit().putBoolean("readerKeepOn", v).apply()
+        _readerKeepOn.value = v
+    }
+
+    /** Leitor: brilho próprio (0.01..1) ou -1 = o do sistema. */
+    private val _readerBrightness = MutableStateFlow(prefs.getFloat("readerBrightness", -1f))
+    val readerBrightness: StateFlow<Float> = _readerBrightness.asStateFlow()
+
+    fun setReaderBrightness(v: Float) {
+        prefs.edit().putFloat("readerBrightness", v).apply()
+        _readerBrightness.value = v
+    }
+
+    /** Leitor: filtro de luz azul (0 = desligado, até 1 = forte). */
+    private val _readerFilter = MutableStateFlow(prefs.getFloat("readerFilter", 0f))
+    val readerFilter: StateFlow<Float> = _readerFilter.asStateFlow()
+
+    fun setReaderFilter(v: Float) {
+        prefs.edit().putFloat("readerFilter", v).apply()
+        _readerFilter.value = v
+    }
+
+    /** Leitor: velocidade da rolagem automática (1 = devagar .. 10 = rápido). */
+    private val _readerAutoSpeed = MutableStateFlow(prefs.getInt("readerAutoSpeed", 4))
+    val readerAutoSpeed: StateFlow<Int> = _readerAutoSpeed.asStateFlow()
+
+    fun setReaderAutoSpeed(v: Int) {
+        prefs.edit().putInt("readerAutoSpeed", v).apply()
+        _readerAutoSpeed.value = v
+    }
+
     fun reopenOnboarding() {
         _onboarded.value = false
     }

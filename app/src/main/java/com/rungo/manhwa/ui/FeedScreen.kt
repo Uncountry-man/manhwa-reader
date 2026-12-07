@@ -564,7 +564,7 @@ private fun FeaturedCard(
                         title = manga.title
                         thumbnail_url = manga.thumbnailUrl
                     }
-                    source.getMangaUpdate(sm, emptyList(), true, false).manga
+                    com.rungo.manhwa.data.SourceCalls.mangaUpdate(source, sm, true, false).manga
                 }
             }.getOrNull()
             featuredDetails[manga.key] = value

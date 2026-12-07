@@ -31,6 +31,10 @@ data class ReadState(
     val lastOffset: Float = 0f,
 )
 
+/** Categoria da Biblioteca ("Lendo", "Quero ler"...). [id] é estável; a ordem é a da lista. */
+@Serializable
+data class Category(val id: Long, val name: String)
+
 /** Biblioteca simples guardada em SharedPreferences (JSON). */
 class Library(context: Context, private val json: Json) {
 
@@ -48,13 +52,88 @@ class Library(context: Context, private val json: Json) {
     private val _history = MutableStateFlow(load(KEY_HISTORY, favSerializer) ?: emptyList())
     val history: StateFlow<List<MangaRef>> = _history.asStateFlow()
 
+    private val catSerializer = ListSerializer(Category.serializer())
+    private val mangaCatSerializer = MapSerializer(String.serializer(), kotlinx.serialization.builtins.SetSerializer(Long.serializer()))
+
+    /** Categorias criadas pelo usuário (na primeira vez, já vem com as quatro mais comuns). */
+    private val _categories = MutableStateFlow(load(KEY_CATS, catSerializer) ?: DEFAULT_CATEGORIES.also { save(KEY_CATS, catSerializer, it) })
+    val categories: StateFlow<List<Category>> = _categories.asStateFlow()
+
+    /** Obra (key) → categorias em que está. Obra sem entrada = "Sem categoria". */
+    private val _mangaCats = MutableStateFlow(load(KEY_MANGA_CATS, mangaCatSerializer) ?: emptyMap())
+    val mangaCategories: StateFlow<Map<String, Set<Long>>> = _mangaCats.asStateFlow()
+
+    fun addCategory(name: String): Category? {
+        val n = name.trim().take(40)
+        if (n.isEmpty() || _categories.value.any { it.name.equals(n, true) }) return null
+        val c = Category((_categories.value.maxOfOrNull { it.id } ?: 0) + 1, n)
+        _categories.update { it + c }
+        save(KEY_CATS, catSerializer, _categories.value)
+        return c
+    }
+
+    fun renameCategory(id: Long, name: String): Boolean {
+        val n = name.trim().take(40)
+        if (n.isEmpty() || _categories.value.any { it.id != id && it.name.equals(n, true) }) return false
+        _categories.update { list -> list.map { if (it.id == id) it.copy(name = n) else it } }
+        save(KEY_CATS, catSerializer, _categories.value)
+        return true
+    }
+
+    fun deleteCategory(id: Long) {
+        _categories.update { list -> list.filterNot { it.id == id } }
+        _mangaCats.update { map -> map.mapValues { it.value - id }.filterValues { it.isNotEmpty() } }
+        save(KEY_CATS, catSerializer, _categories.value)
+        save(KEY_MANGA_CATS, mangaCatSerializer, _mangaCats.value)
+    }
+
+    /** Move a categoria uma posição para cima (-1) ou para baixo (+1). */
+    fun moveCategory(id: Long, delta: Int) {
+        val list = _categories.value.toMutableList()
+        val i = list.indexOfFirst { it.id == id }
+        val j = i + delta
+        if (i < 0 || j !in list.indices) return
+        list.add(j, list.removeAt(i))
+        _categories.value = list
+        save(KEY_CATS, catSerializer, list)
+    }
+
+    fun categoriesOf(manga: MangaRef): Set<Long> = _mangaCats.value[manga.key].orEmpty()
+
+    /** Define as categorias de várias obras de uma vez (substitui as anteriores). */
+    fun setCategories(mangas: Collection<MangaRef>, ids: Set<Long>) =
+        setCategories(mangas.associateWith { ids })
+
+    /** Define as categorias de cada obra (cada uma pode ficar com um conjunto diferente). */
+    fun setCategories(byManga: Map<MangaRef, Set<Long>>) {
+        val existing = _categories.value.map { it.id }.toSet()
+        _mangaCats.update { map ->
+            val m = map.toMutableMap()
+            byManga.forEach { (manga, ids) ->
+                val valid = ids intersect existing
+                if (valid.isEmpty()) m.remove(manga.key) else m[manga.key] = valid
+            }
+            m
+        }
+        save(KEY_MANGA_CATS, mangaCatSerializer, _mangaCats.value)
+    }
+
+    /** Remove várias obras da Biblioteca. */
+    fun removeFavorites(mangas: Collection<MangaRef>) {
+        val keys = mangas.map { it.key }.toSet()
+        _favorites.update { list -> list.filterNot { it.key in keys } }
+        _mangaCats.update { map -> map - keys }
+        save(KEY_FAV, favSerializer, _favorites.value)
+        save(KEY_MANGA_CATS, mangaCatSerializer, _mangaCats.value)
+    }
+
     fun isFavorite(manga: MangaRef) = _favorites.value.any { it.key == manga.key }
 
     fun toggleFavorite(manga: MangaRef) {
-        _favorites.update { list ->
-            if (list.any { it.key == manga.key }) list.filterNot { it.key == manga.key } else listOf(manga) + list
+        if (isFavorite(manga)) removeFavorites(listOf(manga)) else {
+            _favorites.update { list -> listOf(manga) + list }
+            save(KEY_FAV, favSerializer, _favorites.value)
         }
-        save(KEY_FAV, favSerializer, _favorites.value)
     }
 
     fun updateFavoriteInfo(manga: MangaRef) {
@@ -75,12 +154,72 @@ class Library(context: Context, private val json: Json) {
         save(KEY_HISTORY, favSerializer, _history.value)
     }
 
-    fun markRead(manga: MangaRef, chapterUrl: String, read: Boolean = true) {
+    fun markRead(manga: MangaRef, chapterUrl: String, read: Boolean = true) = markRead(manga, listOf(chapterUrl), read)
+
+    /** Marca/desmarca vários capítulos como lidos de uma vez (uma gravação só). */
+    fun markRead(manga: MangaRef, chapterUrls: Collection<String>, read: Boolean) {
+        if (chapterUrls.isEmpty()) return
         _read.update { map ->
             val cur = map[manga.key] ?: ReadState()
-            map + (manga.key to cur.copy(read = if (read) cur.read + chapterUrl else cur.read - chapterUrl))
+            val now = if (read) cur.read + chapterUrls else cur.read - chapterUrls.toSet()
+            if (now == cur.read) map else map + (manga.key to cur.copy(read = now))
         }
         save(KEY_READ, readSerializer, _read.value)
+    }
+
+    // ---------- backup ----------
+
+    @Serializable
+    data class Snapshot(
+        val favorites: List<MangaRef> = emptyList(),
+        val read: Map<String, ReadState> = emptyMap(),
+        val history: List<MangaRef> = emptyList(),
+        val categories: List<Category> = emptyList(),
+        val mangaCategories: Map<String, Set<Long>> = emptyMap(),
+    )
+
+    fun snapshot() = Snapshot(_favorites.value, _read.value, _history.value, _categories.value, _mangaCats.value)
+
+    /**
+     * Junta um backup com o que já existe (nada é apagado): favoritos novos entram, capítulos lidos
+     * somam, e categorias com o mesmo nome são a mesma. Devolve quantas obras novas entraram.
+     */
+    fun merge(b: Snapshot): Int {
+        // categorias: casa por nome; as que não existem são criadas
+        val idMap = HashMap<Long, Long>()
+        b.categories.forEach { c ->
+            val existing = _categories.value.firstOrNull { it.name.equals(c.name, true) } ?: addCategory(c.name)
+            if (existing != null) idMap[c.id] = existing.id
+        }
+        val before = _favorites.value.map { it.key }.toSet()
+        val added = b.favorites.filter { it.key !in before }
+        _favorites.update { it + added }
+        _read.update { map ->
+            val m = map.toMutableMap()
+            b.read.forEach { (k, r) ->
+                val cur = m[k]
+                m[k] = if (cur == null) r else cur.copy(
+                    read = cur.read + r.read,
+                    lastChapterUrl = cur.lastChapterUrl ?: r.lastChapterUrl,
+                    lastChapterName = cur.lastChapterName ?: r.lastChapterName,
+                )
+            }
+            m
+        }
+        _history.update { list -> (list + b.history.filter { h -> list.none { it.key == h.key } }).take(60) }
+        _mangaCats.update { map ->
+            val m = map.toMutableMap()
+            b.mangaCategories.forEach { (k, ids) ->
+                val mapped = ids.mapNotNull { idMap[it] }.toSet()
+                if (mapped.isNotEmpty()) m[k] = m[k].orEmpty() + mapped
+            }
+            m
+        }
+        save(KEY_FAV, favSerializer, _favorites.value)
+        save(KEY_READ, readSerializer, _read.value)
+        save(KEY_HISTORY, favSerializer, _history.value)
+        save(KEY_MANGA_CATS, mangaCatSerializer, _mangaCats.value)
+        return added.size
     }
 
     /**
@@ -121,6 +260,18 @@ class Library(context: Context, private val json: Json) {
             }
         }
         save(KEY_HISTORY, favSerializer, _history.value)
+        _mangaCats.update { map ->
+            val cats = map[old.key] ?: return@update map
+            (if (removeOld) map - old.key else map) + (new.key to cats)
+        }
+        save(KEY_MANGA_CATS, mangaCatSerializer, _mangaCats.value)
+    }
+
+    /** Tira obras do histórico (e do "Continuar lendo"); os capítulos lidos continuam. */
+    fun removeFromHistory(keys: Collection<String>) {
+        val set = keys.toSet()
+        _history.update { list -> list.filterNot { it.key in set } }
+        save(KEY_HISTORY, favSerializer, _history.value)
     }
 
     fun clearHistory() {
@@ -139,5 +290,13 @@ class Library(context: Context, private val json: Json) {
         const val KEY_FAV = "favorites"
         const val KEY_READ = "read"
         const val KEY_HISTORY = "history"
+        const val KEY_CATS = "categories"
+        const val KEY_MANGA_CATS = "mangaCategories"
+        val DEFAULT_CATEGORIES = listOf(
+            Category(1, "Lendo"),
+            Category(2, "Quero ler"),
+            Category(3, "Concluídos"),
+            Category(4, "Abandonados"),
+        )
     }
 }

@@ -319,7 +319,7 @@ class ReelsState private constructor() {
                 title = m.title
                 thumbnail_url = m.thumbnailUrl
             }
-            val update = withContext(Dispatchers.IO) { src.getMangaUpdate(sm, emptyList(), true, true) }
+            val update = withContext(Dispatchers.IO) { com.rungo.manhwa.data.SourceCalls.mangaUpdate(src, sm, true, true) }
             val d = update.manga
             if (runCatching { d.title }.getOrNull().isNullOrBlank()) d.title = m.title
             if (runCatching { d.url }.getOrNull().isNullOrBlank()) d.url = m.url

@@ -34,6 +34,8 @@ sealed class Screen {
     class Extensions : Screen()
     /** Sobre o app (tela, não diálogo). */
     class About : Screen()
+    /** Fila de downloads e capítulos baixados. */
+    class Downloads : Screen()
 }
 
 class Navigator {

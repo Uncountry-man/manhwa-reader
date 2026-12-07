@@ -55,7 +55,7 @@ object ChapterCounts {
                             thumbnail_url = manga.thumbnailUrl
                         }
                         filterChaptersByLang(
-                            source.getMangaUpdate(sm, emptyList(), false, true).chapters,
+                            com.rungo.manhwa.data.SourceCalls.mangaUpdate(source, sm, false, true).chapters,
                             com.rungo.manhwa.App.instance.settings.langs.value,
                         )
                     }

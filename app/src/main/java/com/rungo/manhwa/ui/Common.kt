@@ -1,5 +1,8 @@
 package com.rungo.manhwa.ui
 
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.foundation.border
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -71,6 +74,8 @@ fun MangaCard(
     badge: String? = null,
     badgeLoading: Boolean = false,
     sharedKey: String? = null,
+    selected: Boolean = false,
+    onLongClick: (() -> Unit)? = null,
     onClick: () -> Unit,
 ) {
     val shape = RoundedCornerShape(18.dp)
@@ -78,7 +83,7 @@ fun MangaCard(
         Modifier
             .padding(4.dp)
             .clip(shape)
-            .clickable(onClick = onClick),
+            .combinedClickable(onLongClick = onLongClick, onClick = onClick),
     ) {
         Thumb(
             manga.thumbnailUrl,
@@ -100,6 +105,21 @@ fun MangaCard(
         )
         if (badge == null && badgeLoading) {
             CapsLoadingPill(Modifier.align(Alignment.TopStart).padding(8.dp))
+        }
+        if (selected) {
+            Box(
+                Modifier
+                    .matchParentSize()
+                    .border(3.dp, MaterialTheme.colorScheme.primary, shape)
+                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)),
+            )
+            Icon(
+                androidx.compose.material.icons.Icons.Default.CheckCircle,
+                "Selecionado",
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).size(28.dp)
+                    .background(MaterialTheme.colorScheme.onPrimary, androidx.compose.foundation.shape.CircleShape),
+            )
         }
         if (badge != null) {
             Text(

@@ -69,9 +69,30 @@ class ImageLoader(context: Context, private val network: NetworkHelper) {
     private val locks = java.util.concurrent.ConcurrentHashMap<String, kotlinx.coroutines.sync.Mutex>()
 
     suspend fun downloadPage(source: CatalogueSource, page: Page, chapterKey: String): File {
+        // capítulo baixado: a página já está no aparelho
+        page.imageUrl?.takeIf { it.startsWith("file://") }?.let { return File(it.removePrefix("file://")) }
         val name = md5("$chapterKey#${page.index}")
         val lock = locks.getOrPut(name) { kotlinx.coroutines.sync.Mutex() }
         return lock.withLock { downloadPageLocked(source, page, File(pageDir, name)) }
+    }
+
+    /**
+     * Grava a imagem de uma página em [target] (downloads). Se ela já estiver no cache do leitor,
+     * só copia; senão baixa direto para o destino.
+     */
+    suspend fun fetchPageTo(source: CatalogueSource, page: Page, chapterKey: String, target: File) = withContext(Dispatchers.IO) {
+        val cached = File(pageDir, md5("$chapterKey#${page.index}"))
+        val tmp = File(target.path + ".tmp")
+        if (cached.exists() && cached.length() > 0) {
+            cached.copyTo(tmp, overwrite = true)
+        } else {
+            val http = source as? HttpSource
+            if (page.imageUrl.isNullOrEmpty()) page.imageUrl = http?.getImageUrl(page) ?: page.url
+            val response = if (http != null) http.getImage(page) else network.client.newCall(GET(page.imageUrl!!)).awaitSuccess()
+            response.use { resp -> tmp.outputStream().use { resp.body.byteStream().copyTo(it) } }
+        }
+        check(tmp.length() > 0) { "Imagem vazia" }
+        if (!tmp.renameTo(target)) { tmp.copyTo(target, overwrite = true); tmp.delete() }
     }
 
     private suspend fun downloadPageLocked(source: CatalogueSource, page: Page, file: File): File =

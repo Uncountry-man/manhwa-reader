@@ -90,6 +90,78 @@ fun MoreTab(onOpenSources: () -> Unit) {
     }
     val scope = rememberCoroutineScope()
     var showPix by remember { mutableStateOf(false) }
+    var manageCats by remember { mutableStateOf(false) }
+    if (manageCats) ManageCategoriesSheet(onDismiss = { manageCats = false })
+    val downloads = App.instance.downloads
+    val dlQueue by downloads.queue.collectAsState()
+    val dlDone by downloads.downloaded.collectAsState()
+    // backup: exportar/importar pelo seletor de arquivos do sistema
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    var backupBusy by remember { mutableStateOf(false) }
+    var backupMsg by remember { mutableStateOf<String?>(null) }
+    var restoreResult by remember { mutableStateOf<com.rungo.manhwa.data.Backup.Result?>(null) }
+    val exportLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/json"),
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        backupBusy = true
+        scope.launch {
+            backupMsg = runCatching { com.rungo.manhwa.data.Backup.export(ctx, uri) }
+                .fold({ "Backup salvo. Guarde o arquivo em um lugar seguro (Drive, PC…) para restaurar depois." }, { "Não foi possível salvar: ${it.message}" })
+            backupBusy = false
+        }
+    }
+    val importLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        backupBusy = true
+        scope.launch {
+            runCatching { com.rungo.manhwa.data.Backup.import(ctx, uri) }
+                .onSuccess { restoreResult = it }
+                .onFailure { backupMsg = it.message ?: "Não foi possível restaurar" }
+            backupBusy = false
+        }
+    }
+    backupMsg?.let { msg ->
+        AlertDialog(
+            onDismissRequest = { backupMsg = null },
+            icon = { Icon(BackupIcon, null) },
+            title = { Text("Backup") },
+            text = { Text(msg) },
+            confirmButton = { TextButton(onClick = { backupMsg = null }) { Text("OK") } },
+        )
+    }
+    restoreResult?.let { r ->
+        AlertDialog(
+            onDismissRequest = { restoreResult = null },
+            icon = { Icon(RestoreIcon, null) },
+            title = { Text("Backup restaurado") },
+            text = {
+                Text(
+                    buildString {
+                        append("Formato: ${r.format}\n")
+                        append("${r.added} obras novas na Biblioteca (${r.mangas} no backup)\n")
+                        append("${r.chaptersRead} capítulos lidos\n")
+                        if (r.categories > 0) append("${r.categories} categorias\n")
+                        if (r.missing.isNotEmpty()) append("\nFaltam ${r.missing.size} extensões para abrir algumas obras: " + r.missing.joinToString(", ") { it.name })
+                        if (r.unknownSources > 0) append("\n\n${r.unknownSources} fontes do backup não existem mais no repositório.")
+                    },
+                )
+            },
+            confirmButton = {
+                if (r.missing.isNotEmpty()) {
+                    TextButton(onClick = {
+                        r.missing.forEach { App.instance.extensions.install(it) }
+                        restoreResult = null
+                    }) { Text("Instalar extensões") }
+                } else {
+                    TextButton(onClick = { restoreResult = null }) { Text("OK") }
+                }
+            },
+            dismissButton = if (r.missing.isNotEmpty()) ({ TextButton(onClick = { restoreResult = null }) { Text("Agora não") } }) else null,
+        )
+    }
     val updater = App.instance.updater
     val updState by updater.state.collectAsState()
     if (showPix) PixDialog(onDismiss = { showPix = false })
@@ -163,6 +235,9 @@ fun MoreTab(onOpenSources: () -> Unit) {
             },
             { shape -> SettingRow(shape, ExploreIcon, "Fontes", "Ver as fontes instaladas e buscar por nome", onClick = onOpenSources) },
             { shape ->
+                SettingRow(shape, LabelIcon, "Categorias da Biblioteca", "Criar, renomear, ordenar e apagar", onClick = { manageCats = true })
+            },
+            { shape ->
                 SettingRow(
                     shape,
                     Icons.Default.Warning,
@@ -196,12 +271,46 @@ fun MoreTab(onOpenSources: () -> Unit) {
         Group(
             "Armazenamento",
             { shape ->
+                val chapters = dlDone.values.sumOf { it.size }
+                SettingRow(
+                    shape,
+                    DownloadIcon,
+                    "Downloads",
+                    when {
+                        dlQueue.isNotEmpty() -> "Baixando · ${dlQueue.size} na fila"
+                        chapters > 0 -> "$chapters capítulos para ler sem internet"
+                        else -> "Capítulos baixados para ler sem internet"
+                    },
+                    onClick = { nav.push(Screen.Downloads()) },
+                )
+            },
+            { shape ->
                 SettingRow(
                     shape,
                     Icons.Default.Delete,
                     "Limpar cache",
                     cacheSize?.let { "Ocupando ${formatBytes(it)} · capas, páginas e dados salvos" } ?: "Calculando…",
                     onClick = { confirmClear = true },
+                )
+            },
+        )
+
+        Group(
+            "Backup",
+            { shape ->
+                SettingRow(
+                    shape, BackupIcon, "Fazer backup",
+                    if (backupBusy) "Trabalhando…" else "Salva Biblioteca, categorias, capítulos lidos e ajustes num arquivo",
+                    enabled = !backupBusy,
+                    onClick = { exportLauncher.launch(com.rungo.manhwa.data.Backup.fileName()) },
+                )
+            },
+            { shape ->
+                SettingRow(
+                    shape, RestoreIcon, "Restaurar backup",
+                    "Deste app ou do Mihon/Tachiyomi (.tachibk). Junta com o que você já tem",
+                    enabled = !backupBusy,
+                    onClick = { importLauncher.launch(arrayOf("*/*")) },
                 )
             },
         )

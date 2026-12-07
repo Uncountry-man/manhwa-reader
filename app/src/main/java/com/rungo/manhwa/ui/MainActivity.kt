@@ -127,6 +127,7 @@ private fun AppRoot() {
             else -> CompositionLocalProvider(LocalNav provides nav) {
                 NavHost(nav, holder)
                 UpdatePrompt()
+                CrashPrompt()
             }
         }
     }
@@ -219,6 +220,7 @@ private fun NavHost(nav: Navigator, holder: SaveableStateHolder) {
                             is Screen.Web -> WebScreen(screen.url, screen.sourceId)
                             is Screen.Extensions -> ExtensionsScreen()
                             is Screen.About -> AboutScreen()
+                            is Screen.Downloads -> DownloadsScreen()
                         }
                     }
                 }

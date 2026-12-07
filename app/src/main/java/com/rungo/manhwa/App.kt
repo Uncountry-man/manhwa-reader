@@ -32,10 +32,15 @@ class App : Application() {
         private set
     lateinit var updater: com.rungo.manhwa.data.Updater
         private set
+    lateinit var downloads: com.rungo.manhwa.data.Downloads
+        private set
+    lateinit var crashes: com.rungo.manhwa.data.CrashReporter
+        private set
 
     override fun onCreate() {
         super.onCreate()
         instance = this
+        crashes = com.rungo.manhwa.data.CrashReporter(this).also { it.install() }
 
         val json = Json {
             ignoreUnknownKeys = true
@@ -65,6 +70,7 @@ class App : Application() {
         // instala sozinho as extensões dos idiomas escolhidos (ver AutoInstaller)
         autoInstaller = AutoInstaller(extensions, settings).also { it.start() }
         updater = com.rungo.manhwa.data.Updater(this, network, json)
+        downloads = com.rungo.manhwa.data.Downloads(this, json).also { it.init() }
     }
 
     override fun onTrimMemory(level: Int) {

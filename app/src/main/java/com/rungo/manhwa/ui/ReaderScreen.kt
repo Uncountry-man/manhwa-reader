@@ -22,6 +22,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -113,6 +114,7 @@ import eu.kanade.tachiyomi.source.model.SManga
 import eu.kanade.tachiyomi.source.online.HttpSource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -157,16 +159,30 @@ fun ReaderScreen(manga: MangaRef, startChapterUrl: String) {
     // página atual por capítulo (só nesta sessão): mantém a posição ao trocar de modo ou recarregar
     val pageMemo = remember { HashMap<String, Pair<Int, Float>>() }
 
-    // Tela sempre ligada + modo imersivo
+    // Tela ligada (opcional) + brilho próprio + modo imersivo
     val view = LocalView.current
     val activity = remember(view) { view.context.findActivity() }
     val originalOrientation = remember { activity?.requestedOrientation ?: ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED }
+    val keepOn by settings.readerKeepOn.collectAsState()
+    val brightness by settings.readerBrightness.collectAsState()
+    var autoPlay by remember { mutableStateOf(false) }
+    LaunchedEffect(keepOn, autoPlay) { view.keepScreenOn = keepOn || autoPlay }
+    LaunchedEffect(brightness) {
+        activity?.window?.let { w ->
+            w.attributes = w.attributes.also {
+                it.screenBrightness = if (brightness < 0f) android.view.WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+                else brightness.coerceIn(0.01f, 1f)
+            }
+        }
+    }
     DisposableEffect(Unit) {
-        view.keepScreenOn = true
         app.images.trimPageCache()
         onDispose {
             view.keepScreenOn = false
             activity?.let { act ->
+                act.window.attributes = act.window.attributes.also {
+                    it.screenBrightness = android.view.WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+                }
                 WindowCompat.getInsetsController(act.window, view).show(WindowInsetsCompat.Type.systemBars())
                 act.requestedOrientation = originalOrientation
             }
@@ -199,19 +215,21 @@ fun ReaderScreen(manga: MangaRef, startChapterUrl: String) {
         // cache vazio ou velho demais (não tem o capítulo pedido): busca na fonte
         if (value.isEmpty() || value.none { it.url == chapterUrl }) {
             chaptersError = null
+            var fromNetwork = false
             value = try {
                 withContext(Dispatchers.IO) {
                     val sm = SManga.create().apply { url = manga.url; title = manga.title }
-                    com.rungo.manhwa.data.filterChaptersByLang(source.getMangaUpdate(sm, emptyList(), false, true).chapters, App.instance.settings.langs.value)
-                }
+                    com.rungo.manhwa.data.filterChaptersByLang(com.rungo.manhwa.data.SourceCalls.mangaUpdate(source, sm, false, true).chapters, App.instance.settings.langs.value)
+                }.also { fromNetwork = true }
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Throwable) {
                 android.util.Log.w("KomiReader", "capítulos falharam: ${source.name} ${manga.url}", e)
-                chaptersError = e
-                emptyList()
+                // sem internet: segue com os capítulos baixados, se o pedido estiver entre eles
+                app.downloads.chaptersOf(manga.key).takeIf { dl -> dl.any { it.url == chapterUrl } }
+                    ?: run { chaptersError = e; emptyList() }
             }
-            if (value.isNotEmpty()) {
+            if (value.isNotEmpty() && fromNetwork) {
                 ChapterCache.map[manga.key] = value
                 val list = value
                 withContext(Dispatchers.IO) { com.rungo.manhwa.data.MetaCache.put(manga.key, null, list, manga.title, manga.url) }
@@ -231,7 +249,8 @@ fun ReaderScreen(manga: MangaRef, startChapterUrl: String) {
         value = try {
             val ck = "${source.id}|${ch.url}"
             // lista de páginas já preparada (pré-carregamento do próximo capítulo)? usa na hora
-            val pages = com.rungo.manhwa.data.MetaCache.pages(ck)
+            val pages = app.downloads.localPages(manga, ch.url)
+                ?: com.rungo.manhwa.data.MetaCache.pages(ck)
                 ?: withContext(Dispatchers.IO) { source.getPageList(ch) }.also {
                     if (it.isNotEmpty()) com.rungo.manhwa.data.MetaCache.putPages(ck, it)
                 }
@@ -297,6 +316,8 @@ fun ReaderScreen(manga: MangaRef, startChapterUrl: String) {
                         val prev = nav.stack.getOrNull(nav.stack.size - 2)
                         if (prev is Screen.Detail && prev.manga.key == manga.key) nav.pop() else nav.push(Screen.Detail(manga))
                     },
+                    autoPlay = autoPlay,
+                    onAutoPlay = { autoPlay = it; if (it) showUi = false },
                 )
             }
         }
@@ -334,6 +355,8 @@ private fun ChapterReader(
     onOpenWeb: (() -> Unit)?,
     onReload: () -> Unit,
     onDetails: () -> Unit,
+    autoPlay: Boolean,
+    onAutoPlay: (Boolean) -> Unit,
 ) {
     val app = App.instance
     val lib = app.library
@@ -452,7 +475,8 @@ private fun ChapterReader(
         snapshotFlow { lastVisible() >= (pages.size * 0.7f).toInt() }.first { it }
         val nk = "${source.id}|${next.url}"
         runCatching {
-            val nextPages = com.rungo.manhwa.data.MetaCache.pages(nk)
+            val nextPages = app.downloads.localPages(manga, next.url)
+                ?: com.rungo.manhwa.data.MetaCache.pages(nk)
                 ?: withContext(Dispatchers.IO) { source.getPageList(next) }.also {
                     if (it.isNotEmpty()) com.rungo.manhwa.data.MetaCache.putPages(nk, it)
                 }
@@ -467,6 +491,39 @@ private fun ChapterReader(
         interactions.collect { if (it is DragInteraction.Start) onHideUi() }
     }
 
+    // Rolagem automática: webtoon desce sozinho (o dedo pausa enquanto arrasta);
+    // paginado vira a página a cada alguns segundos. Para no fim do capítulo.
+    val autoSpeed by settings.readerAutoSpeed.collectAsState()
+    val autoDensity = LocalDensity.current.density
+    LaunchedEffect(autoPlay, paged, autoSpeed) {
+        if (!autoPlay) return@LaunchedEffect
+        if (paged) {
+            while (true) {
+                delay((12 - autoSpeed) * 700L)
+                if (pager.currentPage >= pages.size) break
+                pager.animateScrollToPage(pager.currentPage + 1)
+            }
+        } else {
+            val pxPerSec = autoSpeed * 45f * autoDensity
+            var last = androidx.compose.runtime.withFrameNanos { it }
+            while (true) {
+                val now = androidx.compose.runtime.withFrameNanos { it }
+                val dt = ((now - last) / 1_000_000_000f).coerceAtMost(0.1f)
+                last = now
+                try {
+                    list.scrollBy(pxPerSec * dt)
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    // o usuário arrastou: espera soltar e continua de onde ele deixou
+                    kotlinx.coroutines.currentCoroutineContext().ensureActive()
+                    snapshotFlow { list.isScrollInProgress }.first { !it }
+                    last = androidx.compose.runtime.withFrameNanos { it }
+                }
+                if (!list.canScrollForward) break
+            }
+        }
+        onAutoPlay(false)
+    }
+
     var scale by remember { mutableFloatStateOf(1f) }
     var offsetX by remember { mutableFloatStateOf(0f) }
     var offsetY by remember { mutableFloatStateOf(0f) }
@@ -475,6 +532,9 @@ private fun ChapterReader(
         offsetX = 0f
         offsetY = 0f
     }
+
+    var showSettings by remember { mutableStateOf(false) }
+    if (showSettings) ReaderSettingsSheet(onDismiss = { showSettings = false })
 
     // Aviso curto ao trocar modo / rotação / corte
     var toast by remember { mutableStateOf<Pair<String, Int>?>(null) }
@@ -609,6 +669,12 @@ private fun ChapterReader(
                     }
                 }
             }
+        }
+
+        // ---------- Filtro de luz azul (tom âmbar por cima das páginas; não bloqueia toques) ----------
+        val filter by settings.readerFilter.collectAsState()
+        if (filter > 0f) {
+            Box(Modifier.fillMaxSize().background(Color(0xFFFF8A00).copy(alpha = 0.08f + filter * 0.32f)))
         }
 
         // ---------- Barra superior: voltar, título/capítulo, menu ----------
@@ -762,6 +828,18 @@ private fun ChapterReader(
                         tint = if (rotation != 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                     )
                 }
+                IconButton(onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.ToggleOn)
+                    onAutoPlay(!autoPlay)
+                    if (!autoPlay) say("Rolagem automática: toque de novo para parar")
+                }) {
+                    Icon(
+                        if (autoPlay) PauseIcon else AutoScrollIcon,
+                        if (autoPlay) "Parar rolagem automática" else "Rolagem automática",
+                        tint = if (autoPlay) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                    )
+                }
+                IconButton(onClick = { showSettings = true }) { Icon(TuneIcon, "Ajustes de leitura") }
                 IconButton(onClick = {
                     settings.setCropBorders(!crop)
                     haptic.performHapticFeedback(if (crop) HapticFeedbackType.ToggleOff else HapticFeedbackType.ToggleOn)
@@ -952,4 +1030,82 @@ private tailrec fun Context.findActivity(): Activity? = when (this) {
     is Activity -> this
     is ContextWrapper -> baseContext.findActivity()
     else -> null
+}
+
+/** Ajustes de leitura: brilho, filtro de luz azul, tela ligada e velocidade da rolagem automática. */
+@Composable
+private fun ReaderSettingsSheet(onDismiss: () -> Unit) {
+    val settings = App.instance.settings
+    val brightness by settings.readerBrightness.collectAsState()
+    val filter by settings.readerFilter.collectAsState()
+    val keepOn by settings.readerKeepOn.collectAsState()
+    val speed by settings.readerAutoSpeed.collectAsState()
+    val sheet = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    androidx.compose.material3.ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheet,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+    ) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 24.dp)) {
+            Text("Ajustes de leitura", style = MaterialTheme.typography.headlineSmallEmphasized)
+            Spacer(Modifier.height(16.dp))
+
+            SettingHeader(BrightnessIcon, "Brilho", if (brightness < 0f) "Do sistema" else "${(brightness * 100).roundToInt()}%")
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Usar o do sistema", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                androidx.compose.material3.Switch(
+                    checked = brightness < 0f,
+                    onCheckedChange = { settings.setReaderBrightness(if (it) -1f else 0.5f) },
+                )
+            }
+            androidx.compose.material3.Slider(
+                value = if (brightness < 0f) 0.5f else brightness,
+                onValueChange = { settings.setReaderBrightness(it.coerceIn(0.01f, 1f)) },
+                valueRange = 0.01f..1f,
+                enabled = brightness >= 0f,
+            )
+            Spacer(Modifier.height(12.dp))
+
+            SettingHeader(NightIcon, "Filtro de luz azul", if (filter <= 0f) "Desligado" else "${(filter * 100).roundToInt()}%")
+            androidx.compose.material3.Slider(
+                value = filter,
+                onValueChange = { settings.setReaderFilter(if (it < 0.03f) 0f else it) },
+                valueRange = 0f..1f,
+            )
+            Spacer(Modifier.height(12.dp))
+
+            SettingHeader(AutoScrollIcon, "Velocidade da rolagem automática", "$speed")
+            androidx.compose.material3.Slider(
+                value = speed.toFloat(),
+                onValueChange = { settings.setReaderAutoSpeed(it.roundToInt().coerceIn(1, 10)) },
+                valueRange = 1f..10f,
+                steps = 8,
+            )
+            Spacer(Modifier.height(12.dp))
+
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(LightbulbIcon, null, tint = MaterialTheme.colorScheme.primary)
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("Manter a tela ligada", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        "A tela não apaga enquanto você lê",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                androidx.compose.material3.Switch(checked = keepOn, onCheckedChange = { settings.setReaderKeepOn(it) })
+            }
+        }
+    }
+}
+
+@Composable
+private fun SettingHeader(icon: ImageVector, title: String, value: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(icon, null, tint = MaterialTheme.colorScheme.primary)
+        Spacer(Modifier.width(12.dp))
+        Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+        Text(value, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
 }

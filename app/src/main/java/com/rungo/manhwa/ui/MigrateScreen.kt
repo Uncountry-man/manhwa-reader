@@ -260,7 +260,7 @@ private fun MigrateDialog(
         scope.launch {
             try {
                 val sm = SManga.create().apply { url = new.url; title = new.title; thumbnail_url = new.thumbnailUrl }
-                val update = withContext(Dispatchers.IO) { newSource.getMangaUpdate(sm, emptyList(), true, true) }
+                val update = withContext(Dispatchers.IO) { com.rungo.manhwa.data.SourceCalls.mangaUpdate(newSource, sm, true, true) }
                 val d = update.manga
                 val newChapters = filterChaptersByLang(update.chapters, App.instance.settings.langs.value)
                 val ref = new.copy(

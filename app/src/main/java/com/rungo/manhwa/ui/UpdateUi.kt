@@ -39,6 +39,7 @@ import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -228,4 +229,45 @@ fun UpdateProgress(s: Updater.State) {
         if (s.progress >= 0) LinearWavyProgressIndicator(progress = { s.progress }, modifier = Modifier.fillMaxWidth())
         else LinearWavyProgressIndicator(Modifier.fillMaxWidth())
     }
+}
+
+/** Na abertura depois de uma falha: pede para enviar o relatório (issue no GitHub ou compartilhar). */
+@Composable
+fun CrashPrompt() {
+    val crashes = App.instance.crashes
+    val report by crashes.pending.collectAsState()
+    val ctx = LocalContext.current
+    val r = report ?: return
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = { crashes.dismiss() },
+        icon = { Icon(BugIcon, null) },
+        title = { Text("O app fechou inesperadamente") },
+        text = {
+            Column {
+                Text("Enviar o relatório ajuda a corrigir o problema na próxima atualização. Ele não tem dados pessoais, só o erro e o modelo do aparelho.")
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    r.title,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 3,
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                runCatching { ctx.startActivity(crashes.issueIntent(r)) }
+                crashes.dismiss()
+            }) { Text("Enviar no GitHub") }
+        },
+        dismissButton = {
+            Row {
+                TextButton(onClick = {
+                    runCatching { ctx.startActivity(crashes.shareIntent(r)) }
+                    crashes.dismiss()
+                }) { Text("Compartilhar") }
+                TextButton(onClick = { crashes.dismiss() }) { Text("Agora não") }
+            }
+        },
+    )
 }

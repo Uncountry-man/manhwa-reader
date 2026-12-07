@@ -62,6 +62,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -402,42 +403,114 @@ private fun LibraryTab(onExplore: () -> Unit) {
     val nav = LocalNav.current
     val lib = App.instance.library
     val mgr = App.instance.extensions
+    val haptic = LocalHapticFeedback.current
     val favorites by lib.favorites.collectAsState()
     val history by lib.history.collectAsState()
     val read by lib.read.collectAsState()
+    val cats by lib.categories.collectAsState()
+    val mangaCats by lib.mangaCategories.collectAsState()
     var sub by rememberSaveable { mutableIntStateOf(0) }
+    // -1 = todas, 0 = sem categoria, outro = id da categoria
+    var catFilter by rememberSaveable { mutableLongStateOf(-1L) }
     var confirmClear by remember { mutableStateOf(false) }
+    var confirmRemove by remember { mutableStateOf(false) }
+    var manage by remember { mutableStateOf(false) }
+    var picking by remember { mutableStateOf<List<com.rungo.manhwa.data.MangaRef>?>(null) }
+    var selected by remember { mutableStateOf(setOf<String>()) }
     var refreshing by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val ptr = rememberPullToRefreshState()
+    val selecting = selected.isNotEmpty()
+    BackHandler(selecting) { selected = emptySet() }
+    // categoria apagada enquanto estava filtrada: volta para "Todas"
+    if (catFilter > 0 && cats.none { it.id == catFilter }) catFilter = -1L
 
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        ScreenTitle("Biblioteca", Modifier.weight(1f))
-        if (sub == 1 && history.isNotEmpty()) {
-            TextButton(onClick = { confirmClear = true }, modifier = Modifier.padding(end = 12.dp)) { Text("Limpar") }
+    val uncategorized = favorites.count { mangaCats[it.key].isNullOrEmpty() }
+    val list = when {
+        sub == 1 -> history
+        catFilter == -1L -> favorites
+        catFilter == 0L -> favorites.filter { mangaCats[it.key].isNullOrEmpty() }
+        else -> favorites.filter { catFilter in mangaCats[it.key].orEmpty() }
+    }
+    fun toggle(key: String) {
+        haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+        selected = if (key in selected) selected - key else selected + key
+    }
+
+    if (selecting) {
+        Row(
+            Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 4.dp).height(56.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconButton(onClick = { selected = emptySet() }) { Icon(Icons.Default.Clear, "Cancelar seleção") }
+            Text(
+                if (selected.size == 1) "1 selecionada" else "${selected.size} selecionadas",
+                style = MaterialTheme.typography.titleLargeEmphasized,
+                modifier = Modifier.weight(1f).padding(start = 4.dp),
+            )
+            IconButton(onClick = { selected = list.map { it.key }.toSet() }) { Icon(SelectAllIcon, "Selecionar tudo") }
+            if (sub == 0) {
+                IconButton(onClick = { picking = favorites.filter { it.key in selected } }) { Icon(LabelIcon, "Mudar categoria") }
+            }
+            IconButton(onClick = { confirmRemove = true }) {
+                Icon(DeleteIcon, if (sub == 0) "Remover da Biblioteca" else "Tirar do histórico")
+            }
+        }
+    } else {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            ScreenTitle("Biblioteca", Modifier.weight(1f))
+            if (sub == 0) {
+                IconButton(onClick = { manage = true }, modifier = Modifier.padding(end = 8.dp)) { Icon(LabelIcon, "Categorias") }
+            }
+            if (sub == 1 && history.isNotEmpty()) {
+                TextButton(onClick = { confirmClear = true }, modifier = Modifier.padding(end = 12.dp)) { Text("Limpar") }
+            }
         }
     }
     ConnectedToggleGroup(
         options = listOf("Favoritos (${favorites.size})", "Histórico"),
         selected = sub,
-        onSelect = { sub = it },
+        onSelect = { sub = it; selected = emptySet() },
         modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
     )
-    val list = if (sub == 0) favorites else history
+    if (sub == 0 && cats.isNotEmpty() && favorites.isNotEmpty()) {
+        val chips = buildList {
+            add(-1L to "Todas (${favorites.size})")
+            cats.forEach { c -> add(c.id to "${c.name} (${favorites.count { c.id in mangaCats[it.key].orEmpty() }})") }
+            if (uncategorized > 0) add(0L to "Sem categoria ($uncategorized)")
+        }
+        androidx.compose.foundation.lazy.LazyRow(
+            contentPadding = PaddingValues(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+        ) {
+            items(chips.size, key = { chips[it].first }) { i ->
+                val (id, label) = chips[i]
+                androidx.compose.material3.FilterChip(
+                    selected = catFilter == id,
+                    onClick = { catFilter = id; selected = emptySet() },
+                    label = { Text(label) },
+                )
+            }
+        }
+    }
     if (list.isEmpty()) {
-        if (sub == 0) {
-            EmptyBox(
+        when {
+            sub == 1 -> EmptyBox("Você ainda não leu nada.", icon = HistoryIcon, actionLabel = "Explorar o Início", onAction = onExplore)
+            favorites.isEmpty() -> EmptyBox(
                 "Nada aqui ainda.\nAche um manhwa e toque em Favoritar.",
                 icon = Icons.Default.Favorite,
                 actionLabel = "Explorar o Início",
                 onAction = onExplore,
             )
-        } else {
-            EmptyBox("Você ainda não leu nada.", icon = HistoryIcon, actionLabel = "Explorar o Início", onAction = onExplore)
+            else -> EmptyBox(
+                "Nenhuma obra nesta categoria.\nSegure uma capa para escolher categorias.",
+                icon = LabelIcon,
+                actionLabel = "Ver todas",
+                onAction = { catFilter = -1L },
+            )
         }
-        return
-    }
-    PullToRefreshBox(
+    } else PullToRefreshBox(
         isRefreshing = refreshing,
         onRefresh = {
             // atualiza a contagem de capítulos das obras da lista
@@ -472,13 +545,49 @@ private fun LibraryTab(onExplore: () -> Unit) {
                 val badge = if (sub == 1) read[m.key]?.lastChapterName?.take(18) else ChapterCounts.get(m)?.let { "$it caps" }
                 val badgeLoading = sub == 0 && badge == null && ChapterCounts.isLoading(m)
                 val key = coverKey("lib$sub", m)
-                MangaCard(m, source, badge = badge, badgeLoading = badgeLoading, sharedKey = key) {
-                    nav.push(Screen.Detail(m, key))
+                MangaCard(
+                    m, source, badge = badge, badgeLoading = badgeLoading, sharedKey = key,
+                    selected = m.key in selected,
+                    onLongClick = { toggle(m.key) },
+                ) {
+                    if (selecting) toggle(m.key) else nav.push(Screen.Detail(m, key))
                 }
             }
         }
     }
 
+    if (manage) ManageCategoriesSheet(onDismiss = { manage = false })
+    picking?.let { ms -> CategoryPickerSheet(ms, onDismiss = { picking = null; selected = emptySet() }) }
+    if (confirmRemove) {
+        AlertDialog(
+            onDismissRequest = { confirmRemove = false },
+            icon = { Icon(DeleteIcon, null) },
+            title = {
+                Text(
+                    when {
+                        sub == 1 -> if (selected.size == 1) "Tirar do histórico?" else "Tirar ${selected.size} obras do histórico?"
+                        selected.size == 1 -> "Remover da Biblioteca?"
+                        else -> "Remover ${selected.size} obras?"
+                    }
+                )
+            },
+            text = {
+                Text(
+                    if (sub == 1) "Saem do histórico e do Continuar lendo. Os capítulos lidos continuam marcados."
+                    else "Saem dos Favoritos. Os capítulos lidos e os downloads continuam."
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    if (sub == 1) lib.removeFromHistory(selected)
+                    else lib.removeFavorites(favorites.filter { it.key in selected })
+                    selected = emptySet()
+                    confirmRemove = false
+                }) { Text("Remover") }
+            },
+            dismissButton = { TextButton(onClick = { confirmRemove = false }) { Text("Cancelar") } },
+        )
+    }
     if (confirmClear) {
         AlertDialog(
             onDismissRequest = { confirmClear = false },
