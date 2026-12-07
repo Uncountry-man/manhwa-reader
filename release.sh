@@ -15,9 +15,11 @@ sed -i -E "s/versionName = \"[0-9.]+\"/versionName = \"$VER\"/" app/build.gradle
 ./gradlew assembleRelease -q
 APK="ManhwaReader-v$VER.apk"
 cp app/build/outputs/apk/release/app-release.apk "$APK"
+# cópia com nome fixo: o site baixa sempre .../releases/latest/download/ManhwaReader.apk
+cp "$APK" ManhwaReader.apk
 
 # 3) cria o repositório na primeira vez e publica a release com o APK
 gh repo view "$REPO" >/dev/null 2>&1 || gh repo create "$REPO" --public --description "Manhwa Reader (RunGo Studios) - releases"
-gh release create "v$VER" "$APK" --repo "$REPO" --title "v$VER" --notes "${NOTES:-Versão $VER}"
-rm -f "$APK"
+gh release create "v$VER" "$APK" ManhwaReader.apk --repo "$REPO" --title "v$VER" --notes "${NOTES:-Versão $VER}"
+rm -f "$APK" ManhwaReader.apk
 echo "Publicado: https://github.com/$REPO/releases/tag/v$VER"

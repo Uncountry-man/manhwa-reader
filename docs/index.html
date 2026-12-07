@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Manhwa Reader — baixe o app para Android</title>
+<meta name="description" content="Leitor de manhwa, manga e webtoon para Android. Grátis, sem anúncios, com downloads para ler sem internet, categorias, backup e atualização automática.">
+<meta name="theme-color" content="#FEF7FF" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141218" media="(prefers-color-scheme: dark)">
+<meta property="og:title" content="Manhwa Reader">
+<meta property="og:description" content="Leitor de manhwa para Android. Grátis, sem anúncios e com leitura offline.">
+<meta property="og:image" content="img/detalhe.webp">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,wght@6..144,300..1000&family=Roboto+Flex:opsz,wght@8..144,300..1000&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,500,1,0&display=block" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <a class="brand" href="#topo" aria-label="Manhwa Reader, início">
+    <img src="icon.svg" alt="" width="40" height="40" style="box-shadow:0 0 0 1px var(--outline-variant)">
+    <span>Manhwa Reader</span>
+  </a>
+  <nav class="navlinks" aria-label="Seções">
+    <a href="#recursos">Recursos</a>
+    <a href="#telas">Telas</a>
+    <a href="#instalar">Como instalar</a>
+    <a href="#novidades">Novidades</a>
+  </nav>
+  <button class="icon-btn" id="tema" type="button" aria-label="Trocar tema claro/escuro">
+    <span class="ms" aria-hidden="true">dark_mode</span>
+  </button>
+</header>
+
+<main id="topo">
+
+  <!-- HERÓI -->
+  <section class="hero">
+    <div class="hero-text">
+      <span class="chip-tonal"><span class="ms" aria-hidden="true">android</span>Android 8.0 ou mais novo</span>
+      <h1>Seus manhwas,<br><em>do seu jeito.</em></h1>
+      <p class="lead">Um leitor de manhwa, manga e webtoon feito para ser simples e bonito. Grátis, sem anúncios, e lê até sem internet.</p>
+
+      <div class="cta">
+        <a class="btn-xl" id="baixar" href="https://github.com/Uncountry-man/manhwa-reader/releases/latest/download/ManhwaReader.apk">
+          <span class="ms" aria-hidden="true">download</span>
+          <span>
+            <strong>Baixar o app</strong>
+            <small id="baixar-info">Versão mais recente · APK</small>
+          </span>
+        </a>
+        <a class="btn-tonal" href="https://github.com/Uncountry-man/manhwa-reader/releases" rel="noopener">
+          <span class="ms" aria-hidden="true">history</span>Todas as versões
+        </a>
+      </div>
+      <ul class="badges">
+        <li><span class="ms" aria-hidden="true">money_off</span>Grátis</li>
+        <li><span class="ms" aria-hidden="true">block</span>Sem anúncios</li>
+        <li><span class="ms" aria-hidden="true">update</span>Atualiza sozinho</li>
+      </ul>
+    </div>
+
+    <div class="hero-art" aria-hidden="true">
+      <svg class="blob blob-a" viewBox="0 0 100 100"><path data-shape="9,0.08"/></svg>
+      <svg class="blob blob-b" viewBox="0 0 100 100"><path data-shape="6,0.16"/></svg>
+      <svg class="blob blob-c" viewBox="0 0 100 100"><path data-shape="4,0.10"/></svg>
+      <div class="phone phone-back"><img src="img/biblioteca.webp" alt="" width="540" height="1114"></div>
+      <div class="phone phone-front"><img src="img/detalhe.webp" alt="" width="540" height="1114"></div>
+    </div>
+  </section>
+
+  <!-- RECURSOS -->
+  <section id="recursos" class="section">
+    <h2 class="section-title">Tudo o que você precisa para ler</h2>
+    <p class="section-sub">Sem cadastro e sem complicação. Escolha os idiomas e comece a ler.</p>
+
+    <div class="bento">
+      <article class="card card-hero">
+        <div class="card-icon shape-cookie"><span class="ms">download_for_offline</span></div>
+        <h3>Leia sem internet</h3>
+        <p>Baixe um capítulo, os próximos 10 ou a obra inteira. O download continua em segundo plano, e no ônibus ou no avião é só abrir e ler.</p>
+      </article>
+      <article class="card">
+        <div class="card-icon shape-flower"><span class="ms">travel_explore</span></div>
+        <h3>Milhares de obras</h3>
+        <p>As fontes se instalam sozinhas conforme os idiomas que você escolher.</p>
+      </article>
+      <article class="card">
+        <div class="card-icon shape-pill"><span class="ms">label</span></div>
+        <h3>Biblioteca organizada</h3>
+        <p>Use categorias como Lendo, Quero ler e Concluídos, ou crie as suas.</p>
+      </article>
+      <article class="card">
+        <div class="card-icon shape-cookie4"><span class="ms">auto_stories</span></div>
+        <h3>Leitor confortável</h3>
+        <p>Leitura vertical para webtoon ou por páginas, rolagem automática, brilho próprio e filtro de luz azul.</p>
+      </article>
+      <article class="card">
+        <div class="card-icon shape-flower"><span class="ms">smart_display</span></div>
+        <h3>Feed para descobrir</h3>
+        <p>Deslize como num app de vídeos e prove o começo de cada obra.</p>
+      </article>
+      <article class="card">
+        <div class="card-icon shape-cookie"><span class="ms">cloud_sync</span></div>
+        <h3>Backup e Mihon</h3>
+        <p>Salve tudo num arquivo e restaure quando quiser. Também importa o backup do Mihon/Tachiyomi.</p>
+      </article>
+      <article class="card card-wide">
+        <div class="card-icon shape-pill"><span class="ms">system_update</span></div>
+        <h3>Sempre atualizado</h3>
+        <p>Quando sai uma versão nova, o próprio app avisa e se atualiza com um toque. Não precisa voltar aqui.</p>
+      </article>
+    </div>
+  </section>
+
+  <!-- TELAS -->
+  <section id="telas" class="section">
+    <h2 class="section-title">Feito com Material 3 Expressive</h2>
+    <p class="section-sub">O visual mais novo do Android, com cores que combinam com o seu celular.</p>
+    <div class="gallery" tabindex="0" aria-label="Capturas de tela do app">
+      <figure><div class="phone"><img src="img/detalhe.webp" alt="Tela de detalhes de uma obra" loading="lazy" width="540" height="1114"></div><figcaption>Detalhes da obra</figcaption></figure>
+      <figure><div class="phone"><img src="img/biblioteca.webp" alt="Biblioteca com categorias" loading="lazy" width="540" height="1114"></div><figcaption>Biblioteca com categorias</figcaption></figure>
+      <figure><div class="phone"><img src="img/capitulos.webp" alt="Lista de capítulos com download" loading="lazy" width="540" height="1114"></div><figcaption>Capítulos e downloads</figcaption></figure>
+      <figure><div class="phone"><img src="img/ajustes.webp" alt="Ajustes de leitura no leitor" loading="lazy" width="540" height="1114"></div><figcaption>Ajustes de leitura</figcaption></figure>
+      <figure><div class="phone"><img src="img/mais.webp" alt="Tela Mais com backup e downloads" loading="lazy" width="540" height="1114"></div><figcaption>Backup e downloads</figcaption></figure>
+    </div>
+  </section>
+
+  <!-- INSTALAR -->
+  <section id="instalar" class="section">
+    <h2 class="section-title">Como instalar</h2>
+    <p class="section-sub">Leva menos de um minuto. Você só faz isso uma vez, depois o app se atualiza sozinho.</p>
+    <ol class="steps">
+      <li class="step">
+        <span class="step-n">1</span>
+        <h3>Baixe o APK</h3>
+        <p>Toque em <b>Baixar o app</b> no celular. Se o navegador perguntar, escolha <b>Baixar mesmo assim</b>.</p>
+      </li>
+      <li class="step">
+        <span class="step-n">2</span>
+        <h3>Abra o arquivo</h3>
+        <p>Toque na notificação do download. Na primeira vez, o Android pede para <b>permitir instalar apps desta fonte</b>: ative a opção e volte.</p>
+      </li>
+      <li class="step">
+        <span class="step-n">3</span>
+        <h3>Instale e leia</h3>
+        <p>Toque em <b>Instalar</b>. Se o Play Protect avisar, toque em <b>Mais detalhes → Instalar mesmo assim</b>. Ele avisa porque o app não está na Play Store.</p>
+      </li>
+    </ol>
+  </section>
+
+  <!-- NOVIDADES -->
+  <section id="novidades" class="section">
+    <div class="changelog card">
+      <div class="changelog-head">
+        <div class="card-icon shape-cookie"><span class="ms">new_releases</span></div>
+        <div>
+          <h2>Novidades</h2>
+          <p id="versao" class="muted">Versão mais recente</p>
+        </div>
+      </div>
+      <div id="notas" class="md">
+        <p class="muted">Carregando as novidades…</p>
+      </div>
+      <a class="btn-text" id="notas-link" href="https://github.com/Uncountry-man/manhwa-reader/releases/latest" rel="noopener">
+        Ver no GitHub <span class="ms" aria-hidden="true">arrow_forward</span>
+      </a>
+    </div>
+  </section>
+
+  <!-- PERGUNTAS -->
+  <section class="section">
+    <h2 class="section-title">Perguntas frequentes</h2>
+    <div class="faq">
+      <details>
+        <summary>É grátis mesmo?<span class="ms" aria-hidden="true">expand_more</span></summary>
+        <p>Sim. Não tem anúncio nem assinatura. Se quiser apoiar o projeto, dá para doar qualquer valor por Pix em <b>Mais → Apoie o projeto</b>.</p>
+      </details>
+      <details>
+        <summary>Por que não está na Play Store?<span class="ms" aria-hidden="true">expand_more</span></summary>
+        <p>Apps leitores que usam extensões não são aceitos na Play Store. Por isso o app é distribuído direto pelo GitHub, assinado sempre com a mesma chave. Ele só aceita atualizações que vêm do mesmo autor.</p>
+      </details>
+      <details>
+        <summary>Preciso baixar de novo quando sair atualização?<span class="ms" aria-hidden="true">expand_more</span></summary>
+        <p>Não. O app avisa quando sai uma versão nova e se atualiza com um toque.</p>
+      </details>
+      <details>
+        <summary>Vim do Mihon/Tachiyomi. Perco minha biblioteca?<span class="ms" aria-hidden="true">expand_more</span></summary>
+        <p>Não. Faça um backup no Mihon e, no Manhwa Reader, vá em <b>Mais → Restaurar backup</b>. Os favoritos, os capítulos lidos e as categorias vêm junto.</p>
+      </details>
+      <details>
+        <summary>Funciona no meu celular?<span class="ms" aria-hidden="true">expand_more</span></summary>
+        <p>Funciona em celulares e tablets com Android 8.0 ou mais novo. No tablet, a tela se adapta com menu lateral e mais colunas.</p>
+      </details>
+    </div>
+  </section>
+
+  <!-- CTA FINAL -->
+  <section class="section">
+    <div class="final">
+      <svg class="final-shape" viewBox="0 0 100 100" aria-hidden="true"><path data-shape="12,0.06"/></svg>
+      <h2>Pronto para começar?</h2>
+      <p>Baixe agora e leia o próximo capítulo em segundos.</p>
+      <a class="btn-xl btn-inverse" href="https://github.com/Uncountry-man/manhwa-reader/releases/latest/download/ManhwaReader.apk">
+        <span class="ms" aria-hidden="true">download</span>
+        <span><strong>Baixar o app</strong><small class="baixar-info2">APK para Android</small></span>
+      </a>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <p><b>Manhwa Reader</b> · RunGo Studios</p>
+  <p class="muted">O app não hospeda nenhum conteúdo: as obras vêm de fontes de terceiros instaladas como extensões.</p>
+  <p><a href="https://github.com/Uncountry-man/manhwa-reader" rel="noopener">GitHub</a> · <a href="https://github.com/Uncountry-man/manhwa-reader/issues" rel="noopener">Reportar um problema</a></p>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>

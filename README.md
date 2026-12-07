@@ -1,5 +1,7 @@
 # Manhwa Reader (RunGo Studios)
 
+**Baixar o app:** https://uncountry-man.github.io/manhwa-reader/
+
 Leitor simples de manhwa para Android que usa as extensões do **Keiyoushi**
 (`https://github.com/keiyoushi/extensions/raw/repo/index.pb`, formato do Mihon 0.20.1+).
 
