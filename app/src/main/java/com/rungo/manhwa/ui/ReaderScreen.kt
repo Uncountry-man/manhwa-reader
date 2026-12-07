@@ -51,6 +51,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -556,7 +557,11 @@ private fun ChapterReader(
                         Text("Próximo: ${nextChapter.name}", maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 } else {
-                    Text("Você está em dia! 🎉", color = Color.LightGray, modifier = Modifier.padding(top = 12.dp))
+                    Row(Modifier.padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(androidx.compose.material.icons.Icons.Default.CheckCircle, null, tint = Color.LightGray, modifier = Modifier.size(20.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("Você está em dia!", color = Color.LightGray)
+                    }
                     OutlinedButton(onClick = onBack, modifier = Modifier.padding(top = 12.dp)) { Text("Voltar") }
                 }
             }

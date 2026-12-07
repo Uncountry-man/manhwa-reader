@@ -83,6 +83,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.em
+import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.graphics.shapes.Morph
@@ -381,12 +383,35 @@ private enum class PrepPhase { WORKING, DONE, ERROR }
 private val TIPS = listOf(
     "Não feche o app enquanto preparamos suas fontes.",
     "Você pode trocar os idiomas depois, em Mais → Idiomas.",
-    "Toque no 📖 dos destaques do Início para ler na hora.",
-    "Capítulos lidos ficam marcados com o olho 👁 e mais escuros.",
+    "Toque no [book] dos destaques do Início para ler na hora.",
+    "Capítulos lidos ficam marcados com o olho [eye] e mais escuros.",
     "Puxe a lista do Início para baixo para atualizar.",
     "No leitor, toque na página para mostrar ou esconder os controles.",
     "Toque em Favoritar para guardar a obra na Biblioteca.",
 )
+
+/** Dica com ícones no meio do texto: "[book]" e "[eye]" viram os ícones do app. */
+@Composable
+private fun TipText(tip: String) {
+    val icons = mapOf("book" to BookOpenIcon, "eye" to EyeIcon)
+    val text = androidx.compose.ui.text.buildAnnotatedString {
+        var i = 0
+        Regex("""\[(\w+)]""").findAll(tip).forEach { m ->
+            append(tip.substring(i, m.range.first))
+            if (m.groupValues[1] in icons) appendInlineContent(m.groupValues[1], "·") else append(m.value)
+            i = m.range.last + 1
+        }
+        append(tip.substring(i))
+    }
+    val inline = icons.mapValues { (_, icon) ->
+        androidx.compose.foundation.text.InlineTextContent(
+            androidx.compose.ui.text.Placeholder(
+                1.25.em, 1.25.em, androidx.compose.ui.text.PlaceholderVerticalAlign.TextCenter,
+            ),
+        ) { Icon(icon, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.fillMaxSize()) }
+    }
+    Text(text, style = MaterialTheme.typography.bodyMedium, minLines = 2, inlineContent = inline)
+}
 
 @Composable
 fun PreparingScreen() {
@@ -547,7 +572,7 @@ fun PreparingScreen() {
                 modifier = Modifier.weight(1f),
                 label = "tip",
             ) { t ->
-                Text(TIPS[t], style = MaterialTheme.typography.bodyMedium, minLines = 2)
+                TipText(TIPS[t])
             }
         }
         Spacer(Modifier.height(16.dp))

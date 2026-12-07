@@ -296,7 +296,7 @@ private fun PixDialog(onDismiss: () -> Unit) {
             Text("Apoie o projeto", style = MaterialTheme.typography.headlineSmallEmphasized, textAlign = TextAlign.Center)
             Spacer(Modifier.height(8.dp))
             Text(
-                "O app é gratuito e sem anúncios. Se ele te ajuda, qualquer valor via Pix faz diferença 💜",
+                "O app é gratuito e sem anúncios. Se ele te ajuda, qualquer valor via Pix faz diferença.",
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
