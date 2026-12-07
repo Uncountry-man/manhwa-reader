@@ -79,6 +79,7 @@ import com.rungo.manhwa.data.MangaRef
 import com.rungo.manhwa.data.ManhwaFilter
 import com.rungo.manhwa.data.MetaCache
 import com.rungo.manhwa.data.SeenHistory
+import androidx.compose.ui.graphics.asAndroidBitmap
 import com.rungo.manhwa.data.filterChaptersByLang
 import eu.kanade.tachiyomi.source.CatalogueSource
 import eu.kanade.tachiyomi.source.model.Page
@@ -103,8 +104,10 @@ import java.text.Normalizer
 private val reelsScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
 /** Título normalizado (sem acento/pontuação), para não repetir a mesma obra vinda de fontes diferentes. */
-private fun titleKey(s: String) = Normalizer.normalize(s, Normalizer.Form.NFD)
-    .replace(Regex("\\p{Mn}+"), "").lowercase().replace(Regex("[^\\p{L}\\p{N}]+"), "")
+private fun titleKey(s: String) = SeenHistory.key(s)
+
+/** A obra já passou (mesma capa com outro título): sai da lista sem contar como falha. */
+private class DuplicateException : Exception("repetida")
 
 /** Uma obra do Feed: capítulo 1 + algumas páginas do começo dele (a "prévia"). */
 class ReelItem(val manga: MangaRef, val source: CatalogueSource) {
@@ -119,6 +122,10 @@ class ReelItem(val manga: MangaRef, val source: CatalogueSource) {
     /** Telas da prévia: cada uma junta páginas seguidas até encher a altura (fatias de webtoon). */
     var screens: List<List<Page>> = emptyList()
     var job: Job? = null
+    /** Impressão digital da capa, para achar a mesma obra com outro título. */
+    var coverHash: Long? = null
+    /** Veio da reserva de já vistas (as fontes acabaram): não descarta por ter passado antes. */
+    var rerun = false
 }
 
 /**
@@ -224,7 +231,7 @@ class ReelsState private constructor() {
             while (items.size - pager.currentPage < target && it.hasNext()) {
                 val (m, src) = it.next()
                 it.remove()
-                if (seen.add(titleKey(m.title))) items += ReelItem(m, src)
+                if (seen.add(titleKey(m.title))) items += ReelItem(m, src).apply { rerun = true }
             }
         }
     }
@@ -273,7 +280,10 @@ class ReelsState private constructor() {
 
     /** Chamado quando a obra atual muda: prepara a atual e as próximas, cancela o que ficou para trás. */
     fun onPage(cur: Int) {
-        items.getOrNull(cur)?.let { SeenHistory.mark(SeenHistory.Area.FEED, it.manga.title) }
+        items.getOrNull(cur)?.let { cur ->
+            SeenHistory.mark(SeenHistory.Area.FEED, cur.manga.title)
+            cur.coverHash?.let { SeenHistory.markCover(it) }
+        }
         if (items.size - cur <= 5) pull()
         items.toList().forEachIndexed { i, item ->
             when {
@@ -298,6 +308,11 @@ class ReelsState private constructor() {
             val ok = try {
                 prepLimit.withPermit { withTimeout(30_000) { load(item) } }
                 true
+            } catch (e: DuplicateException) {
+                Log.i("Reels", "${item.source.name}: ${item.manga.title} já passou (mesma capa)")
+                items.remove(item)
+                onPage(pager.currentPage)
+                return@launch
             } catch (e: TimeoutCancellationException) {
                 Log.w("Reels", "${item.source.name}: ${item.manga.title} demorou demais")
                 false
@@ -330,9 +345,20 @@ class ReelsState private constructor() {
         onPage(pager.currentPage)
     }
 
+    /** Mesma capa de uma obra que já está na lista ou passou no Feed há pouco = repetida. */
+    private suspend fun checkCover(item: ReelItem, url: String?) {
+        if (url.isNullOrBlank() || item.coverHash != null) return
+        val bmp = runCatching { App.instance.images.loadThumb(url, item.source) }.getOrNull() ?: return
+        val h = withContext(Dispatchers.Default) { SeenHistory.coverHash(bmp.asAndroidBitmap()) } ?: return
+        val dup = items.toList().any { it !== item && it.coverHash?.let { o -> SeenHistory.sameCover(o, h) } == true }
+        if (dup || (!item.rerun && SeenHistory.coverSeenRecently(h))) throw DuplicateException()
+        item.coverHash = h
+    }
+
     private suspend fun load(item: ReelItem) {
         val src = item.source
         val m = item.manga
+        checkCover(item, m.thumbnailUrl)
         var chapters = ChapterCache.get(m.key)
         val cached = MetaCache.get(m.key)
         if (cached?.hasDetails == true) item.details = MetaCache.toManga(cached)
@@ -351,6 +377,8 @@ class ReelsState private constructor() {
             if (chapters.isEmpty()) error("sem capítulos")
             ChapterCache.map[m.key] = chapters
             item.details = d
+            // algumas fontes só mandam a capa nos detalhes
+            if (m.thumbnailUrl.isNullOrBlank()) checkCover(item, d.thumbnail_url)
             val list = chapters
             withContext(Dispatchers.IO) { MetaCache.put(m.key, d, list, m.title, m.url) }
         }

@@ -125,7 +125,7 @@ val GENRES = listOf(
 private fun norm(s: String): String =
     Normalizer.normalize(s, Normalizer.Form.NFD).replace(Regex("\\p{Mn}+"), "").lowercase().trim()
 
-private fun titleKey(s: String) = norm(s).replace(Regex("[^\\p{L}\\p{N}]+"), "")
+private fun titleKey(s: String) = SeenHistory.key(s)
 
 /**
  * Marca o gênero na lista de filtros da fonte. Procura (nesta ordem) item de grupo

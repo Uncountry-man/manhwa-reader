@@ -54,6 +54,9 @@ object SeenHistory {
                 val data = json.decodeFromString<Map<String, Map<String, Long>>>(file.readText())
                 val cutoff = System.currentTimeMillis() - Area.entries.maxOf { it.ttlMs }
                 synchronized(this@SeenHistory) {
+                    data["COVERS"]?.entries?.sortedBy { it.value }?.forEach { (k, t) ->
+                        if (t > cutoff) k.toLongOrNull()?.let { covers[it] = t }
+                    }
                     for (area in Area.entries) {
                         data[area.name]?.entries?.sortedBy { it.value }?.forEach { (k, t) ->
                             if (t > cutoff) maps.getValue(area)[k] = t
@@ -64,9 +67,58 @@ object SeenHistory {
         }
     }
 
-    /** Mesma normalização para todo lugar: sem acento, minúsculo, só letras e números. */
-    fun key(title: String): String = Normalizer.normalize(title, Normalizer.Form.NFD)
-        .replace(Regex("\\p{Mn}+"), "").lowercase().replace(Regex("[^\\p{L}\\p{N}]+"), "")
+    // "[Uncensored]", "(Remake)", "{Novo}"... e marcas que as scans grudam no título
+    private val bracketed = Regex("[\\[(（【{][^\\])）】}]*[\\])）】}]")
+    private val noise = Regex(
+        "\\b(uncensored|censored|sem censura|remake|official|oficial|colored|colorido|full color|pt[ -]br|raw)\\b",
+    )
+
+    /**
+     * Mesma obra, mesmo título: sem acento, minúsculo, sem o que vem entre colchetes/parênteses,
+     * sem marcas de scan ("uncensored", "remake", "pt-br"...) e só letras e números.
+     */
+    fun key(title: String): String {
+        val base = Normalizer.normalize(title, Normalizer.Form.NFD).replace(Regex("\\p{Mn}+"), "").lowercase()
+        val clean = base.replace(bracketed, " ").replace(noise, " ").replace(Regex("[^\\p{L}\\p{N}]+"), "")
+        // título que era só marca/colchetes: usa o completo, para não juntar obras diferentes
+        return clean.ifEmpty { base.replace(Regex("[^\\p{L}\\p{N}]+"), "") }
+    }
+
+    // ---- capas: a mesma obra em outro idioma/fonte tem outro título, mas quase sempre a mesma capa ----
+    private val covers = LinkedHashMap<Long, Long>()
+    private const val COVER_DISTANCE = 7
+
+    /** Impressão digital da capa (dHash 64 bits): capas iguais em tamanhos/qualidades diferentes dão quase o mesmo número. */
+    fun coverHash(bmp: android.graphics.Bitmap): Long? = runCatching {
+        val small = android.graphics.Bitmap.createScaledBitmap(bmp, 9, 8, true)
+        var h = 0L
+        for (y in 0 until 8) for (x in 0 until 8) {
+            if (luma(small.getPixel(x, y)) > luma(small.getPixel(x + 1, y))) h = h or (1L shl (y * 8 + x))
+        }
+        if (small !== bmp) small.recycle()
+        // capa lisa (quase toda de uma cor) não serve para comparar
+        h.takeIf { java.lang.Long.bitCount(it) in 4..60 }
+    }.getOrNull()
+
+    private fun luma(c: Int) = ((c shr 16) and 0xFF) * 299 + ((c shr 8) and 0xFF) * 587 + (c and 0xFF) * 114
+
+    fun sameCover(a: Long, b: Long) = java.lang.Long.bitCount(a xor b) <= COVER_DISTANCE
+
+    /** true se uma capa igual passou no Feed há pouco. */
+    @Synchronized
+    fun coverSeenRecently(hash: Long): Boolean {
+        val cutoff = System.currentTimeMillis() - Area.FEED.ttlMs
+        return covers.any { (h, t) -> t > cutoff && sameCover(h, hash) }
+    }
+
+    @Synchronized
+    fun markCover(hash: Long) {
+        covers.remove(hash)
+        covers[hash] = System.currentTimeMillis()
+        while (covers.size > MAX_PER_AREA) covers.remove(covers.keys.first())
+        dirty = true
+        scheduleSave()
+    }
 
     /** Quando a obra foi vista pela última vez nesta área (0 = nunca). */
     @Synchronized
@@ -94,6 +146,7 @@ object SeenHistory {
     @Synchronized
     fun clear() {
         maps.values.forEach { it.clear() }
+        covers.clear()
         dirty = true
         scheduleSave()
     }
@@ -117,7 +170,8 @@ object SeenHistory {
         val snapshot = synchronized(this) {
             if (!dirty) return
             dirty = false
-            maps.mapKeys { it.key.name }.mapValues { LinkedHashMap(it.value) }
+            maps.mapKeys { it.key.name }.mapValues { LinkedHashMap(it.value) } +
+                ("COVERS" to LinkedHashMap(covers.mapKeys { it.key.toString() }))
         }
         runCatching {
             val tmp = File(file.parentFile, "seen.json.tmp")
