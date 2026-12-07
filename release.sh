@@ -21,5 +21,12 @@ cp "$APK" ManhwaReader.apk
 # 3) cria o repositório na primeira vez e publica a release com o APK
 gh repo view "$REPO" >/dev/null 2>&1 || gh repo create "$REPO" --public --description "Komi (RunGo Studios) - releases"
 gh release create "v$VER" "$APK" ManhwaReader.apk --repo "$REPO" --title "v$VER" --notes "${NOTES:-Versão $VER}"
+
+# 4) atualiza a versão e o tamanho nos dados do site (Google) e a data do sitemap
+SIZE_MB=$(( ($(stat -c %s "$APK") + 524287) / 1048576 ))
+sed -i -E "s/\"softwareVersion\":\"[^\"]*\"/\"softwareVersion\":\"$VER\"/; s/\"fileSize\":\"[^\"]*\"/\"fileSize\":\"$SIZE_MB MB\"/" docs/index.html
+sed -i -E "s#<lastmod>[^<]*</lastmod>#<lastmod>$(date +%F)</lastmod>#" docs/sitemap.xml
 rm -f "$APK" ManhwaReader.apk
+git add app/build.gradle.kts docs/index.html docs/sitemap.xml
+git commit -q -m "v$VER" && git push -q || true
 echo "Publicado: https://github.com/$REPO/releases/tag/v$VER"
