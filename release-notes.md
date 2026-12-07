@@ -4,4 +4,3 @@
 - As obras que já estão na sua Biblioteca ou no Histórico vão para o fim da fila no Início e no Feed
 - As fontes usadas no Início mudam a cada vez que você abre o app
 - "Limpar cache" também zera o que o Início e o Feed já mostraram
-- **Ícones animados**: as abas da barra de baixo animam ao tocar (Início pula, Feed troca como um vídeo, Biblioteca inclina, Mais dá um pop) e todos os botões de ícone do app ganharam movimento (atualizar gira, apagar balança, voltar dá um tranco, baixar desce). Favoritar faz o coração pulsar com um anel. Respeita "Remover animações" do Android

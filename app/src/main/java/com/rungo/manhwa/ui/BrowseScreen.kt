@@ -142,7 +142,7 @@ fun BrowseScreen(state: BrowseState) {
             TopAppBar(
                 title = { Text(src.name) },
                 navigationIcon = {
-                    AnimatedIconButton(motion = IconMotion.NudgeLeft, onClick = { nav.pop() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Voltar") }
+                    IconButton(onClick = { nav.pop() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Voltar") }
                 },
                 actions = {
                     val home = (src as? eu.kanade.tachiyomi.source.online.HttpSource)?.getHomeUrl()
@@ -252,7 +252,7 @@ fun GlobalSearchScreen(state: GlobalSearchState) {
             TopAppBar(
                 title = { Text("\"${state.query}\"") },
                 navigationIcon = {
-                    AnimatedIconButton(motion = IconMotion.NudgeLeft, onClick = { nav.pop() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Voltar") }
+                    IconButton(onClick = { nav.pop() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Voltar") }
                 },
             )
         },

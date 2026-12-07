@@ -558,7 +558,7 @@ private fun ContinueReading(items: List<Pair<MangaRef, ReadState>>) {
                             Text("Continuar", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimary)
                         }
                     }
-                    AnimatedIconButton(motion = IconMotion.Bounce, onClick = { nav.push(Screen.Detail(m, key)) }) {
+                    IconButton(onClick = { nav.push(Screen.Detail(m, key)) }) {
                         Icon(Icons.Default.Info, "Detalhes", tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }

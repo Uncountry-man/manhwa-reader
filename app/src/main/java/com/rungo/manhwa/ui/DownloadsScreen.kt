@@ -66,7 +66,7 @@ fun DownloadsScreen() {
 
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            AnimatedIconButton(motion = IconMotion.NudgeLeft, onClick = { nav.pop() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Voltar") }
+            IconButton(onClick = { nav.pop() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Voltar") }
             Column(Modifier.weight(1f).padding(start = 4.dp)) {
                 Text("Downloads", style = MaterialTheme.typography.titleLargeEmphasized)
                 val total = sizes.values.sum()
@@ -103,10 +103,10 @@ fun DownloadsScreen() {
                         if (anyFailed) {
                             TextButton(onClick = { d.retryFailed() }) { Text("Tentar falhas") }
                         }
-                        AnimatedIconButton(motion = IconMotion.Pop, onClick = { d.setPaused(!paused) }) {
+                        IconButton(onClick = { d.setPaused(!paused) }) {
                             Icon(if (paused) Icons.Default.PlayArrow else PauseIcon, if (paused) "Retomar" else "Pausar")
                         }
-                        AnimatedIconButton(motion = IconMotion.Twist, onClick = { d.cancelAll() }) { Icon(Icons.Default.Clear, "Cancelar tudo") }
+                        IconButton(onClick = { d.cancelAll() }) { Icon(Icons.Default.Clear, "Cancelar tudo") }
                     }
                 }
                 itemsIndexed(queue, key = { _, t -> "q|" + t.manga.key + "|" + t.chapter.url }) { i, t ->
@@ -136,9 +136,9 @@ fun DownloadsScreen() {
                             }
                         }
                         if (st is Downloads.Status.Failed) {
-                            AnimatedIconButton(motion = IconMotion.Spin, onClick = { d.retryFailed() }) { Icon(Icons.Default.Refresh, "Tentar de novo") }
+                            IconButton(onClick = { d.retryFailed() }) { Icon(Icons.Default.Refresh, "Tentar de novo") }
                         }
-                        AnimatedIconButton(motion = IconMotion.Twist, onClick = { d.cancel(t.manga.key, t.chapter.url) }) { Icon(Icons.Default.Clear, "Cancelar") }
+                        IconButton(onClick = { d.cancel(t.manga.key, t.chapter.url) }) { Icon(Icons.Default.Clear, "Cancelar") }
                     }
                 }
             }
@@ -175,7 +175,7 @@ fun DownloadsScreen() {
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
-                        AnimatedIconButton(motion = IconMotion.Wiggle, onClick = { deleting = m }) { Icon(DeleteIcon, "Apagar downloads") }
+                        IconButton(onClick = { deleting = m }) { Icon(DeleteIcon, "Apagar downloads") }
                     }
                 }
             }

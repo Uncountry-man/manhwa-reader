@@ -322,7 +322,7 @@ fun ReaderScreen(manga: MangaRef, startChapterUrl: String) {
             }
         }
         if (load !is ChapterLoad.Ok) {
-            AnimatedIconButton(motion = IconMotion.NudgeLeft, onClick = { nav.pop() }, modifier = Modifier.statusBarsPadding()) {
+            IconButton(onClick = { nav.pop() }, modifier = Modifier.statusBarsPadding()) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, "Voltar", tint = Color.White)
             }
         }
@@ -693,7 +693,7 @@ private fun ChapterReader(
                     .padding(horizontal = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                AnimatedIconButton(motion = IconMotion.NudgeLeft, onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Voltar") }
+                IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Voltar") }
                 Column(Modifier.weight(1f).padding(start = 4.dp, end = 8.dp)) {
                     Text(manga.title, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     if (chapterName.isNotBlank()) {
@@ -708,7 +708,7 @@ private fun ChapterReader(
                 }
                 Box {
                     var menu by remember { mutableStateOf(false) }
-                    AnimatedIconButton(motion = IconMotion.Wiggle, onClick = { menu = true }) { Icon(MoreVertIcon, "Mais opções") }
+                    IconButton(onClick = { menu = true }) { Icon(MoreVertIcon, "Mais opções") }
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                         if (onOpenWeb != null) {
                             DropdownMenuItem(
@@ -804,7 +804,7 @@ private fun ChapterReader(
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                AnimatedIconButton(motion = IconMotion.Tilt, onClick = {
+                IconButton(onClick = {
                     val m = if (paged) MODE_WEBTOON else MODE_PAGED
                     settings.setReaderMode(m)
                     haptic.performHapticFeedback(HapticFeedbackType.ToggleOn)
@@ -812,7 +812,7 @@ private fun ChapterReader(
                 }) {
                     Icon(if (paged) PagedModeIcon else WebtoonModeIcon, "Modo de leitura")
                 }
-                AnimatedIconButton(motion = IconMotion.Spin, onClick = {
+                IconButton(onClick = {
                     val r = (rotation + 1) % 3
                     settings.setReaderRotation(r)
                     haptic.performHapticFeedback(HapticFeedbackType.ToggleOn)
@@ -828,7 +828,7 @@ private fun ChapterReader(
                         tint = if (rotation != 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                     )
                 }
-                AnimatedIconButton(motion = IconMotion.Pop, onClick = {
+                IconButton(onClick = {
                     haptic.performHapticFeedback(HapticFeedbackType.ToggleOn)
                     onAutoPlay(!autoPlay)
                     if (!autoPlay) say("Rolagem automática: toque de novo para parar")
@@ -839,8 +839,8 @@ private fun ChapterReader(
                         tint = if (autoPlay) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                     )
                 }
-                AnimatedIconButton(motion = IconMotion.Wiggle, onClick = { showSettings = true }) { Icon(TuneIcon, "Ajustes de leitura") }
-                AnimatedIconButton(motion = IconMotion.Pop, onClick = {
+                IconButton(onClick = { showSettings = true }) { Icon(TuneIcon, "Ajustes de leitura") }
+                IconButton(onClick = {
                     settings.setCropBorders(!crop)
                     haptic.performHapticFeedback(if (crop) HapticFeedbackType.ToggleOff else HapticFeedbackType.ToggleOn)
                     say(if (!crop) "Cortar bordas: ligado" else "Cortar bordas: desligado")

@@ -763,9 +763,7 @@ private fun ReelInfo(item: ReelItem, modifier: Modifier, dots: PagerState?) {
                 shapes = IconButtonDefaults.toggleableShapes(),
                 modifier = Modifier.size(48.dp),
             ) {
-                PopOnChange(isFav, burst = MaterialTheme.colorScheme.onPrimary.takeIf { isFav }) {
-                    Icon(if (isFav) Icons.Default.Favorite else Icons.Default.FavoriteBorder, if (isFav) "Desfavoritar" else "Favoritar")
-                }
+                Icon(if (isFav) Icons.Default.Favorite else Icons.Default.FavoriteBorder, if (isFav) "Desfavoritar" else "Favoritar")
             }
         }
     }

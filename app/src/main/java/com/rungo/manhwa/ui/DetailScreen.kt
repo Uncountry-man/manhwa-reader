@@ -251,7 +251,7 @@ fun DetailScreen(state: DetailState, coverKey: String? = null) {
 
     if (src == null) {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
-            AnimatedIconButton(motion = IconMotion.NudgeLeft, onClick = { nav.pop() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Voltar") }
+            IconButton(onClick = { nav.pop() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Voltar") }
             ErrorBox("A extensão desta obra não está instalada.", Modifier.fillMaxSize())
         }
         return
@@ -387,13 +387,11 @@ fun DetailScreen(state: DetailState, coverKey: String? = null) {
                         },
                         modifier = Modifier.weight(1f).heightIn(min = 56.dp),
                     ) {
-                        PopOnChange(isFav, burst = MaterialTheme.colorScheme.primary.takeIf { isFav }) {
-                            Icon(
-                                if (isFav) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                                null,
-                                Modifier.size(ToggleButtonDefaults.IconSize),
-                            )
-                        }
+                        Icon(
+                            if (isFav) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                            null,
+                            Modifier.size(ToggleButtonDefaults.IconSize),
+                        )
                         Spacer(Modifier.width(ToggleButtonDefaults.IconSpacing))
                         Text(if (isFav) "Favoritado" else "Favoritar")
                     }
@@ -573,7 +571,7 @@ fun DetailScreen(state: DetailState, coverKey: String? = null) {
                     }
                     if (isRead && !selecting) {
                         // toque no olho = desmarcar como lido
-                        AnimatedIconButton(motion = IconMotion.Pop, onClick = {
+                        IconButton(onClick = {
                             haptic.performHapticFeedback(HapticFeedbackType.ToggleOff)
                             lib.markRead(state.manga, ch.url, false)
                         }) {
@@ -682,7 +680,7 @@ private fun ChapterDownloadButton(
 ) {
     Box {
         var menu by remember { mutableStateOf(false) }
-        AnimatedIconButton(motion = IconMotion.Drop, onClick = {
+        IconButton(onClick = {
             when {
                 done -> menu = true
                 status is com.rungo.manhwa.data.Downloads.Status.Failed -> menu = true
@@ -737,14 +735,14 @@ private fun SelectionBar(count: Int, onClose: () -> Unit, onSelectAll: () -> Uni
             .padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        AnimatedIconButton(motion = IconMotion.Twist, onClick = onClose) { Icon(androidx.compose.material.icons.Icons.Default.Clear, "Cancelar seleção") }
+        IconButton(onClick = onClose) { Icon(androidx.compose.material.icons.Icons.Default.Clear, "Cancelar seleção") }
         Text(
             if (count == 1) "1 selecionado" else "$count selecionados",
             style = MaterialTheme.typography.titleLargeEmphasized,
             modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
         )
-        AnimatedIconButton(motion = IconMotion.Pop, onClick = onSelectAll) { Icon(SelectAllIcon, "Selecionar todos") }
-        AnimatedIconButton(motion = IconMotion.Spin, onClick = onInvert) { Icon(Icons.Default.Refresh, "Inverter seleção") }
+        IconButton(onClick = onSelectAll) { Icon(SelectAllIcon, "Selecionar todos") }
+        IconButton(onClick = onInvert) { Icon(Icons.Default.Refresh, "Inverter seleção") }
     }
 }
 

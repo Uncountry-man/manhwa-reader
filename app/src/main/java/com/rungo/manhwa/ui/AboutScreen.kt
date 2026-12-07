@@ -47,7 +47,7 @@ fun AboutScreen() {
             .navigationBarsPadding()
             .padding(bottom = 24.dp),
     ) {
-        AnimatedIconButton(motion = IconMotion.NudgeLeft, onClick = { nav.pop() }, modifier = Modifier.padding(start = 4.dp, top = 4.dp)) {
+        IconButton(onClick = { nav.pop() }, modifier = Modifier.padding(start = 4.dp, top = 4.dp)) {
             Icon(Icons.AutoMirrored.Filled.ArrowBack, "Voltar")
         }
         Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {

@@ -62,7 +62,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -97,11 +96,8 @@ fun HomeScreen() {
     BackHandler(enabled = tab == 1) { tab = 3 }
     // Nas outras abas, "voltar" leva ao Início antes de sair do app.
     BackHandler(enabled = tab == 2 || tab == 3 || tab == 4) { tab = 0 }
-    // quantas vezes cada aba foi tocada: cada toque faz o ícone dela animar
-    val taps = remember { mutableStateMapOf<Int, Int>() }
     fun select(t: Int) {
         if (t != tab) haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
-        taps[t] = (taps[t] ?: 0) + 1
         tab = t
     }
     // celular: barra embaixo; tablet / tela larga: trilho de navegação na lateral
@@ -112,7 +108,6 @@ fun HomeScreen() {
         Triple(2, "Biblioteca", LibraryIcon),
         Triple(3, "Mais", Icons.Default.Menu),
     )
-    val motions = mapOf(0 to IconMotion.Bounce, 4 to IconMotion.Swipe, 2 to IconMotion.Tilt, 3 to IconMotion.Pop)
     fun isSelected(t: Int) = if (t == 3) tab == 3 || tab == 1 else tab == t
     Scaffold(
         bottomBar = {
@@ -124,7 +119,7 @@ fun HomeScreen() {
                             ShortNavigationBarItem(
                                 selected = isSelected(t),
                                 onClick = { select(t) },
-                                icon = { NavIcon(icon, taps[t] ?: 0, motions.getValue(t)) },
+                                icon = { Icon(icon, null) },
                                 label = { Text(label) },
                             )
                         }
@@ -145,7 +140,7 @@ fun HomeScreen() {
                             NavigationRailItem(
                                 selected = isSelected(t),
                                 onClick = { select(t) },
-                                icon = { NavIcon(icon, taps[t] ?: 0, motions.getValue(t)) },
+                                icon = { Icon(icon, null) },
                                 label = { Text(label) },
                                 modifier = Modifier.padding(vertical = 6.dp),
                             )
@@ -294,7 +289,7 @@ fun PillSearchField(
         trailingIcon = {
             when {
                 trailing != null && value.isNotBlank() -> trailing()
-                value.isNotEmpty() -> AnimatedIconButton(motion = IconMotion.Twist, onClick = { onValueChange("") }) { Icon(Icons.Default.Clear, "Limpar") }
+                value.isNotEmpty() -> IconButton(onClick = { onValueChange("") }) { Icon(Icons.Default.Clear, "Limpar") }
             }
         },
         colors = TextFieldDefaults.colors(
@@ -339,7 +334,7 @@ private fun SourcesTab(onBack: () -> Unit, onOpenExtensions: () -> Unit) {
     val shown = if (query.isBlank()) all else all.filter { it.first.name.contains(query.trim(), true) }
 
     Row(Modifier.fillMaxWidth().padding(start = 4.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        AnimatedIconButton(motion = IconMotion.NudgeLeft, onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Voltar") }
+        IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Voltar") }
         Text("Fontes", style = MaterialTheme.typography.headlineMediumEmphasized, modifier = Modifier.weight(1f))
         if (all.isNotEmpty()) {
             Text(
@@ -447,17 +442,17 @@ private fun LibraryTab(onExplore: () -> Unit) {
             Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 4.dp).height(56.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            AnimatedIconButton(motion = IconMotion.Twist, onClick = { selected = emptySet() }) { Icon(Icons.Default.Clear, "Cancelar seleção") }
+            IconButton(onClick = { selected = emptySet() }) { Icon(Icons.Default.Clear, "Cancelar seleção") }
             Text(
                 if (selected.size == 1) "1 selecionada" else "${selected.size} selecionadas",
                 style = MaterialTheme.typography.titleLargeEmphasized,
                 modifier = Modifier.weight(1f).padding(start = 4.dp),
             )
-            AnimatedIconButton(motion = IconMotion.Pop, onClick = { selected = list.map { it.key }.toSet() }) { Icon(SelectAllIcon, "Selecionar tudo") }
+            IconButton(onClick = { selected = list.map { it.key }.toSet() }) { Icon(SelectAllIcon, "Selecionar tudo") }
             if (sub == 0) {
-                AnimatedIconButton(motion = IconMotion.Tilt, onClick = { picking = favorites.filter { it.key in selected } }) { Icon(LabelIcon, "Mudar categoria") }
+                IconButton(onClick = { picking = favorites.filter { it.key in selected } }) { Icon(LabelIcon, "Mudar categoria") }
             }
-            AnimatedIconButton(motion = IconMotion.Wiggle, onClick = { confirmRemove = true }) {
+            IconButton(onClick = { confirmRemove = true }) {
                 Icon(DeleteIcon, if (sub == 0) "Remover da Biblioteca" else "Tirar do histórico")
             }
         }
@@ -465,7 +460,7 @@ private fun LibraryTab(onExplore: () -> Unit) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             ScreenTitle("Biblioteca", Modifier.weight(1f))
             if (sub == 0) {
-                AnimatedIconButton(motion = IconMotion.Tilt, onClick = { manage = true }, modifier = Modifier.padding(end = 8.dp)) { Icon(LabelIcon, "Categorias") }
+                IconButton(onClick = { manage = true }, modifier = Modifier.padding(end = 8.dp)) { Icon(LabelIcon, "Categorias") }
             }
             if (sub == 1 && history.isNotEmpty()) {
                 TextButton(onClick = { confirmClear = true }, modifier = Modifier.padding(end = 12.dp)) { Text("Limpar") }

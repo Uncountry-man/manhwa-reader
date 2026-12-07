@@ -54,13 +54,13 @@ fun WebScreen(url: String, sourceId: Long?) {
             TopAppBar(
                 title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 navigationIcon = {
-                    AnimatedIconButton(motion = IconMotion.NudgeLeft, onClick = {
+                    IconButton(onClick = {
                         val w = webView
                         if (w != null && w.canGoBack()) w.goBack() else nav.pop()
                     }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Voltar") }
                 },
                 actions = {
-                    AnimatedIconButton(motion = IconMotion.Spin, onClick = { webView?.reload() }) { Icon(Icons.Default.Refresh, "Recarregar") }
+                    IconButton(onClick = { webView?.reload() }) { Icon(Icons.Default.Refresh, "Recarregar") }
                 },
             )
         },
