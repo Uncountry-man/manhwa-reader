@@ -2,225 +2,283 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Manhwa Reader — baixe o app para Android</title>
-<meta name="description" content="Leitor de manhwa, manga e webtoon para Android. Grátis, sem anúncios, com downloads para ler sem internet, categorias, backup e atualização automática.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manhwa Reader: leitor de manhwa para Android</title>
+<meta name="description" content="Leitor de manhwa, manga e webtoon para Android. Início com obras por gênero, Feed para descobrir obras deslizando e leitor vertical com rolagem automática. Grátis e sem anúncios.">
+<meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#FEF7FF" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#141218" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://uncountry-man.github.io/manhwa-reader/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://uncountry-man.github.io/manhwa-reader/">
 <meta property="og:title" content="Manhwa Reader">
-<meta property="og:description" content="Leitor de manhwa para Android. Grátis, sem anúncios e com leitura offline.">
-<meta property="og:image" content="img/detalhe.webp">
+<meta property="og:description" content="Leitor de manhwa para Android. Grátis e sem anúncios.">
+<meta property="og:image" content="https://uncountry-man.github.io/manhwa-reader/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,wght@6..144,300..1000&family=Roboto+Flex:opsz,wght@8..144,300..1000&display=swap" rel="stylesheet">
-<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,500,1,0&display=block" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
+<link rel="preload" as="image" imagesrcset="img/inicio-360.webp 360w, img/inicio-540.webp 540w" imagesizes="(max-width: 760px) 64vw, 300px" fetchpriority="high">
+<style>
+:root {
+  --primary: #6B4EA8; --on-primary: #FFF;
+  --primary-container: #EBDDFF; --on-primary-container: #25005A;
+  --tertiary-container: #FFD8E4; --on-tertiary-container: #31111D;
+  --surface: #FEF7FF; --on-surface: #1D1B20; --on-surface-variant: #49454F;
+  --container-low: #F8F1FA; --container: #F2ECF5; --container-highest: #E6E0E9;
+  --outline-variant: #CAC4CF;
+  --font: "Google Sans Flex", "Google Sans", Roboto, "Segoe UI", system-ui, sans-serif;
+  --spring: cubic-bezier(.42, 1.67, .21, .9);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --primary: #D3BBFF; --on-primary: #3B1D76;
+    --primary-container: #52368E; --on-primary-container: #EBDDFF;
+    --tertiary-container: #633B48; --on-tertiary-container: #FFD8E4;
+    --surface: #141218; --on-surface: #E6E0E9; --on-surface-variant: #CAC4CF;
+    --container-low: #1D1B20; --container: #211F26; --container-highest: #36343B;
+    --outline-variant: #49454F;
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; font: 400 17px/1.55 var(--font); background: var(--surface); color: var(--on-surface); overflow-x: clip; }
+img { display: block; max-width: 100%; height: auto; }
+a { color: var(--primary); }
+h1, h2, h3, p, ul, ol { margin: 0; }
+.wrap { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+svg.i { width: 24px; height: 24px; fill: currentColor; flex: none; }
+
+/* topo */
+.top { display: flex; align-items: center; gap: 12px; height: 72px; }
+.brand { display: flex; align-items: center; gap: 12px; margin-right: auto; color: inherit; text-decoration: none; font-weight: 700; font-size: 19px; }
+.brand img { border-radius: 10px; }
+
+/* botões M3E: pílula que fica mais quadrada ao pressionar */
+.btn {
+  display: inline-flex; align-items: center; gap: 10px;
+  border-radius: 999px; text-decoration: none; font-weight: 600;
+  transition: border-radius .35s var(--spring), transform .35s var(--spring);
+  -webkit-tap-highlight-color: transparent;
+}
+.btn:active { border-radius: 14px; transform: scale(.97); }
+.btn-sm { height: 40px; padding: 0 18px; font-size: 15px; background: var(--primary-container); color: var(--on-primary-container); }
+.btn-lg { min-height: 64px; padding: 10px 30px 10px 24px; background: var(--primary); color: var(--on-primary); font-size: 19px; }
+.btn-lg small { display: block; font-size: 14px; font-weight: 500; opacity: .85; }
+.btn:hover { filter: brightness(1.06); }
+.btn:focus-visible { outline: 3px solid var(--primary); outline-offset: 3px; }
+
+/* celular */
+.phone {
+  border-radius: 34px; overflow: hidden; background: #000;
+  border: 5px solid var(--container-highest);
+  box-shadow: 0 1px 2px rgba(0,0,0,.2), 0 18px 40px -18px rgba(0,0,0,.45);
+  aspect-ratio: 1080 / 2388; width: 100%;
+}
+.phone img { width: 100%; height: 100%; object-fit: cover; }
+
+/* herói */
+.hero { display: grid; grid-template-columns: 1fr 300px; gap: 56px; align-items: center; padding: 40px 0 72px; }
+.hero h1 { font-size: clamp(40px, 6.4vw, 72px); line-height: 1.04; font-weight: 800; letter-spacing: -.03em; }
+.hero p { margin: 20px 0 32px; font-size: 20px; color: var(--on-surface-variant); max-width: 36ch; }
+.hero .note { margin: 16px 0 0; font-size: 15px; max-width: none; }
+.art { position: relative; isolation: isolate; }
+/* forma "cookie" de 9 lados do M3E atrás do celular */
+.art::before {
+  content: ""; position: absolute; z-index: -1; left: -18%; right: -18%; top: 16%; aspect-ratio: 1;
+  background: var(--primary-container);
+  --cookie: url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"%3E%3Cpath d="M50.0,0.0L51.7,0.2L53.4,0.9L55.1,1.9L56.6,3.2L58.0,4.7L59.3,6.2L60.6,7.6L61.8,8.9L63.0,9.9L64.4,10.5L65.8,10.9L67.4,10.9L69.1,10.8L71.0,10.5L73.0,10.2L75.0,9.9L77.0,9.9L78.9,10.2L80.7,10.8L82.1,11.7L83.3,13.0L84.2,14.6L84.8,16.4L85.1,18.4L85.2,20.4L85.3,22.4L85.3,24.3L85.5,26.1L85.8,27.6L86.4,29.0L87.3,30.2L88.4,31.3L89.9,32.2L91.5,33.2L93.2,34.3L94.9,35.4L96.5,36.7L97.8,38.1L98.7,39.6L99.2,41.3L99.3,43.1L99.0,44.9L98.2,46.6L97.2,48.4L96.0,50.0L94.7,51.6L93.5,53.0L92.5,54.5L91.8,55.9L91.4,57.3L91.3,58.8L91.5,60.3L92.0,62.0L92.6,63.8L93.2,65.7L93.8,67.7L94.2,69.7L94.3,71.6L94.0,73.4L93.3,75.0L92.2,76.4L90.8,77.5L89.1,78.4L87.2,79.1L85.2,79.6L83.3,80.0L81.4,80.3L79.7,80.8L78.2,81.4L77.0,82.2L76.0,83.3L75.1,84.6L74.4,86.2L73.7,88.0L73.0,89.8L72.2,91.7L71.2,93.5L70.0,95.0L68.7,96.2L67.1,97.0L65.4,97.4L63.6,97.3L61.7,96.9L59.8,96.2L58.0,95.3L56.2,94.3L54.6,93.4L53.0,92.7L51.5,92.2L50.0,92.0L48.5,92.2L47.0,92.7L45.4,93.4L43.8,94.3L42.0,95.3L40.2,96.2L38.3,96.9L36.4,97.3L34.6,97.4L32.9,97.0L31.3,96.2L30.0,95.0L28.8,93.5L27.8,91.7L27.0,89.8L26.3,88.0L25.6,86.2L24.9,84.6L24.0,83.3L23.0,82.2L21.8,81.4L20.3,80.8L18.6,80.3L16.7,80.0L14.8,79.6L12.8,79.1L10.9,78.4L9.2,77.5L7.8,76.4L6.7,75.0L6.0,73.4L5.7,71.6L5.8,69.7L6.2,67.7L6.8,65.7L7.4,63.8L8.0,62.0L8.5,60.3L8.7,58.8L8.6,57.3L8.2,55.9L7.5,54.5L6.5,53.0L5.3,51.6L4.0,50.0L2.8,48.4L1.8,46.6L1.0,44.9L0.7,43.1L0.8,41.3L1.3,39.6L2.2,38.1L3.5,36.7L5.1,35.4L6.8,34.3L8.5,33.2L10.1,32.2L11.6,31.3L12.7,30.2L13.6,29.0L14.2,27.6L14.5,26.1L14.7,24.3L14.7,22.4L14.8,20.4L14.9,18.4L15.2,16.4L15.8,14.6L16.7,13.0L17.9,11.7L19.3,10.8L21.1,10.2L23.0,9.9L25.0,9.9L27.0,10.2L29.0,10.5L30.9,10.8L32.6,10.9L34.2,10.9L35.6,10.5L37.0,9.9L38.2,8.9L39.4,7.6L40.7,6.2L42.0,4.7L43.4,3.2L44.9,1.9L46.6,0.9L48.3,0.2Z"/%3E%3C/svg%3E');
+  -webkit-mask: var(--cookie) center / contain no-repeat; mask: var(--cookie) center / contain no-repeat;
+}
+
+/* seções de destaque */
+.feature { display: grid; grid-template-columns: 300px 1fr; gap: 64px; align-items: center; padding: 72px 0; border-top: 1px solid var(--outline-variant); }
+.feature.flip { grid-template-columns: 1fr 300px; }
+.feature.flip .shots { order: 2; }
+.feature.reader { grid-template-columns: 1fr 1fr; }
+.feature.reader .shots { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; max-width: 520px; }
+.feature.reader .shots .phone:last-child { margin-top: 48px; }
+.tag {
+  display: inline-block; padding: 6px 14px; margin-bottom: 16px; border-radius: 999px;
+  background: var(--tertiary-container); color: var(--on-tertiary-container); font-size: 14px; font-weight: 700;
+}
+.feature h2 { font-size: clamp(30px, 4vw, 44px); line-height: 1.1; font-weight: 800; letter-spacing: -.02em; }
+.feature p { margin-top: 16px; color: var(--on-surface-variant); max-width: 46ch; }
+.points { list-style: none; padding: 0; margin-top: 24px; display: grid; gap: 10px; }
+.points li { display: flex; gap: 12px; align-items: flex-start; }
+.points li::before { content: ""; flex: none; width: 8px; height: 8px; margin-top: 10px; border-radius: 2px; background: var(--primary); transform: rotate(45deg); }
+.feature, .extra, .install { content-visibility: auto; contain-intrinsic-size: auto 700px; }
+
+/* resto */
+.extra { padding: 56px 0; border-top: 1px solid var(--outline-variant); }
+.extra h2, .install h2 { font-size: 28px; font-weight: 800; letter-spacing: -.01em; margin-bottom: 20px; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+.box { background: var(--container); border-radius: 24px; padding: 20px 22px; }
+.box h3 { font-size: 17px; margin-bottom: 4px; }
+.box p { color: var(--on-surface-variant); font-size: 15px; }
+
+.install { padding: 56px 0; border-top: 1px solid var(--outline-variant); }
+.install ol { padding-left: 22px; display: grid; gap: 12px; max-width: 62ch; }
+.install li::marker { font-weight: 800; color: var(--primary); }
+.install .why { margin-top: 20px; color: var(--on-surface-variant); font-size: 15px; max-width: 62ch; }
+
+details.notes { margin-top: 32px; background: var(--container-low); border: 1px solid var(--outline-variant); border-radius: 24px; padding: 4px 22px; max-width: 720px; }
+details.notes summary { cursor: pointer; padding: 14px 0; font-weight: 700; }
+details.notes[open] { padding-bottom: 18px; }
+.md h3 { font-size: 16px; margin: 14px 0 6px; color: var(--primary); }
+.md ul { padding-left: 20px; } .md li { margin: 4px 0; color: var(--on-surface-variant); }
+.md strong { color: var(--on-surface); }
+
+footer { padding: 32px 0 48px; border-top: 1px solid var(--outline-variant); font-size: 14px; color: var(--on-surface-variant); display: grid; gap: 6px; }
+
+@media (max-width: 760px) {
+  .hero, .feature, .feature.flip, .feature.reader { grid-template-columns: 1fr; gap: 36px; }
+  .hero { padding-top: 16px; }
+  .art, .feature .shots { width: 64%; max-width: 300px; margin: 0 auto; }
+  .feature.flip .shots { order: 0; }
+  .feature.reader .shots { width: 100%; max-width: 420px; }
+  .feature { padding: 56px 0; }
+}
+@media (prefers-reduced-motion: reduce) { .btn { transition: none; } }
+</style>
 </head>
 <body>
+<div class="wrap">
 
-<header class="topbar">
-  <a class="brand" href="#topo" aria-label="Manhwa Reader, início">
-    <img src="icon.svg" alt="" width="40" height="40" style="box-shadow:0 0 0 1px var(--outline-variant)">
-    <span>Manhwa Reader</span>
-  </a>
-  <nav class="navlinks" aria-label="Seções">
-    <a href="#recursos">Recursos</a>
-    <a href="#telas">Telas</a>
-    <a href="#instalar">Como instalar</a>
-    <a href="#novidades">Novidades</a>
-  </nav>
-  <button class="icon-btn" id="tema" type="button" aria-label="Trocar tema claro/escuro">
-    <span class="ms" aria-hidden="true">dark_mode</span>
-  </button>
+<header class="top">
+  <a class="brand" href="./"><img src="icon.svg" alt="" width="36" height="36">Manhwa Reader</a>
+  <a class="btn btn-sm dl" href="https://github.com/Uncountry-man/manhwa-reader/releases/latest/download/ManhwaReader.apk">Baixar</a>
 </header>
 
-<main id="topo">
+<main>
+<section class="hero">
+  <div>
+    <h1>Leitor de manhwa para Android</h1>
+    <p>Abra o app, escolha uma obra e comece a ler. As fontes se instalam sozinhas e o app se atualiza sozinho.</p>
+    <a class="btn btn-lg dl" href="https://github.com/Uncountry-man/manhwa-reader/releases/latest/download/ManhwaReader.apk">
+      <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.6 7.4 11l1.4-1.4 2.2 2.2V4h2v7.8l2.2-2.2 1.4 1.4L12 15.6ZM5 20v-2h14v2H5Z"/></svg>
+      <span>Baixar o APK<small class="ver">Versão mais recente</small></span>
+    </a>
+    <p class="note">Grátis e sem anúncios · Android 8.0 ou mais novo</p>
+  </div>
+  <div class="art">
+    <div class="phone"><img src="img/inicio-540.webp" srcset="img/inicio-360.webp 360w, img/inicio-540.webp 540w" sizes="(max-width: 760px) 64vw, 300px" width="540" height="1194" alt="Tela Início com obras de fantasia e a seção Continuar lendo" fetchpriority="high"></div>
+  </div>
+</section>
 
-  <!-- HERÓI -->
-  <section class="hero">
-    <div class="hero-text">
-      <span class="chip-tonal"><span class="ms" aria-hidden="true">android</span>Android 8.0 ou mais novo</span>
-      <h1>Seus manhwas,<br><em>do seu jeito.</em></h1>
-      <p class="lead">Um leitor de manhwa, manga e webtoon feito para ser simples e bonito. Grátis, sem anúncios, e lê até sem internet.</p>
+<section class="feature">
+  <div class="shots">
+    <div class="phone"><img src="img/detalhe-540.webp" srcset="img/detalhe-360.webp 360w, img/detalhe-540.webp 540w" sizes="(max-width: 760px) 64vw, 300px" width="540" height="1194" alt="Página de uma obra com sinopse, gêneros e lista de capítulos" loading="lazy" decoding="async"></div>
+  </div>
+  <div>
+    <span class="tag">Início</span>
+    <h2>Abre e já tem o que ler</h2>
+    <p>A tela inicial junta as obras populares de várias fontes numa grade de capas. Escolha um gênero no topo e a lista muda na hora. Toque numa capa para ver a sinopse e os capítulos. O que você está lendo fica em Continuar lendo, a um toque do capítulo certo.</p>
+    <ul class="points">
+      <li>Gêneros como Ação, Romance, Fantasia, Isekai e Artes marciais</li>
+      <li>Busca em todas as fontes instaladas de uma vez</li>
+      <li>Quantidade de capítulos em cada capa</li>
+    </ul>
+  </div>
+</section>
 
-      <div class="cta">
-        <a class="btn-xl" id="baixar" href="https://github.com/Uncountry-man/manhwa-reader/releases/latest/download/ManhwaReader.apk">
-          <span class="ms" aria-hidden="true">download</span>
-          <span>
-            <strong>Baixar o app</strong>
-            <small id="baixar-info">Versão mais recente · APK</small>
-          </span>
-        </a>
-        <a class="btn-tonal" href="https://github.com/Uncountry-man/manhwa-reader/releases" rel="noopener">
-          <span class="ms" aria-hidden="true">history</span>Todas as versões
-        </a>
-      </div>
-      <ul class="badges">
-        <li><span class="ms" aria-hidden="true">money_off</span>Grátis</li>
-        <li><span class="ms" aria-hidden="true">block</span>Sem anúncios</li>
-        <li><span class="ms" aria-hidden="true">update</span>Atualiza sozinho</li>
-      </ul>
-    </div>
+<section class="feature flip">
+  <div class="shots">
+    <div class="phone"><img src="img/feed-540.webp" srcset="img/feed-360.webp 360w, img/feed-540.webp 540w" sizes="(max-width: 760px) 64vw, 300px" width="540" height="1194" alt="Feed mostrando a primeira página de uma obra, com os botões Ler e Detalhes" loading="lazy" decoding="async"></div>
+  </div>
+  <div>
+    <span class="tag">Feed</span>
+    <h2>Descubra obras deslizando</h2>
+    <p>Uma obra por tela, já aberta no começo do capítulo 1. Deslize para cima para ver a próxima e para o lado para ler as primeiras páginas. Se gostar, toque em Ler e continue a partir dali.</p>
+    <ul class="points">
+      <li>Até 4 telas do capítulo 1 antes de decidir</li>
+      <li>Favorite sem sair do Feed</li>
+      <li>As próximas obras carregam enquanto você vê a atual</li>
+    </ul>
+  </div>
+</section>
 
-    <div class="hero-art" aria-hidden="true">
-      <svg class="blob blob-a" viewBox="0 0 100 100"><path data-shape="9,0.08"/></svg>
-      <svg class="blob blob-b" viewBox="0 0 100 100"><path data-shape="6,0.16"/></svg>
-      <svg class="blob blob-c" viewBox="0 0 100 100"><path data-shape="4,0.10"/></svg>
-      <div class="phone phone-back"><img src="img/inicio.webp" alt="" width="540" height="1194"></div>
-      <div class="phone phone-front"><img src="img/detalhe.webp" alt="" width="540" height="1194"></div>
-    </div>
-  </section>
+<section class="feature reader">
+  <div class="shots">
+    <div class="phone"><img src="img/leitor-540.webp" srcset="img/leitor-360.webp 360w, img/leitor-540.webp 540w" sizes="(max-width: 760px) 44vw, 250px" width="540" height="1194" alt="Leitor vertical com a barra de páginas ao lado" loading="lazy" decoding="async"></div>
+    <div class="phone"><img src="img/ajustes-540.webp" srcset="img/ajustes-360.webp 360w, img/ajustes-540.webp 540w" sizes="(max-width: 760px) 44vw, 250px" width="540" height="1194" alt="Ajustes de leitura: brilho, filtro de luz azul, rolagem automática e tela ligada" loading="lazy" decoding="async"></div>
+  </div>
+  <div>
+    <span class="tag">Leitor</span>
+    <h2>Feito para ler webtoon</h2>
+    <p>As páginas descem numa rolagem contínua, sem espaço entre uma e outra. O próximo capítulo carrega antes de você chegar ao fim, e o app guarda a posição exata em que você parou.</p>
+    <ul class="points">
+      <li>Rolagem automática com 10 velocidades</li>
+      <li>Brilho só do app e filtro de luz azul para ler à noite</li>
+      <li>Modo por páginas para manga e corte das bordas brancas</li>
+      <li>Capítulos baixados abrem sem internet</li>
+    </ul>
+  </div>
+</section>
 
-  <!-- RECURSOS -->
-  <section id="recursos" class="section">
-    <h2 class="section-title">Tudo o que você precisa para ler</h2>
-    <p class="section-sub">Sem cadastro e sem complicação. Escolha os idiomas e comece a ler.</p>
+<section class="extra">
+  <h2>Também no app</h2>
+  <div class="grid2">
+    <div class="box"><h3>Biblioteca com categorias</h3><p>Lendo, Quero ler, Concluídos ou as categorias que você criar.</p></div>
+    <div class="box"><h3>Downloads</h3><p>Baixe um capítulo, os próximos 10 ou a obra inteira, em segundo plano.</p></div>
+    <div class="box"><h3>Backup</h3><p>Salve tudo num arquivo. Também importa o backup do Mihon e do Tachiyomi.</p></div>
+    <div class="box"><h3>Atualização no app</h3><p>Quando sai versão nova, o app avisa e instala com um toque.</p></div>
+  </div>
+</section>
 
-    <div class="bento">
-      <article class="card card-hero">
-        <div class="card-icon shape-cookie"><span class="ms">download_for_offline</span></div>
-        <h3>Leia sem internet</h3>
-        <p>Baixe um capítulo, os próximos 10 ou a obra inteira. O download continua em segundo plano, e no ônibus ou no avião é só abrir e ler.</p>
-      </article>
-      <article class="card">
-        <div class="card-icon shape-flower"><span class="ms">travel_explore</span></div>
-        <h3>Milhares de obras</h3>
-        <p>As fontes se instalam sozinhas conforme os idiomas que você escolher.</p>
-      </article>
-      <article class="card">
-        <div class="card-icon shape-pill"><span class="ms">label</span></div>
-        <h3>Biblioteca organizada</h3>
-        <p>Use categorias como Lendo, Quero ler e Concluídos, ou crie as suas.</p>
-      </article>
-      <article class="card">
-        <div class="card-icon shape-cookie4"><span class="ms">auto_stories</span></div>
-        <h3>Leitor confortável</h3>
-        <p>Leitura vertical para webtoon ou por páginas, rolagem automática, brilho próprio e filtro de luz azul.</p>
-      </article>
-      <article class="card">
-        <div class="card-icon shape-flower"><span class="ms">smart_display</span></div>
-        <h3>Feed para descobrir</h3>
-        <p>Deslize como num app de vídeos e prove o começo de cada obra.</p>
-      </article>
-      <article class="card">
-        <div class="card-icon shape-cookie"><span class="ms">cloud_sync</span></div>
-        <h3>Backup e Mihon</h3>
-        <p>Salve tudo num arquivo e restaure quando quiser. Também importa o backup do Mihon/Tachiyomi.</p>
-      </article>
-      <article class="card card-wide">
-        <div class="card-icon shape-pill"><span class="ms">system_update</span></div>
-        <h3>Sempre atualizado</h3>
-        <p>Quando sai uma versão nova, o próprio app avisa e se atualiza com um toque. Não precisa voltar aqui.</p>
-      </article>
-    </div>
-  </section>
-
-  <!-- TELAS -->
-  <section id="telas" class="section">
-    <h2 class="section-title">Feito com Material 3 Expressive</h2>
-    <p class="section-sub">O visual mais novo do Android, com cores que combinam com o seu celular.</p>
-    <div class="gallery" tabindex="0" aria-label="Capturas de tela do app">
-      <figure><div class="phone"><img src="img/inicio.webp" alt="Tela inicial com obras por gênero" loading="lazy" width="540" height="1194"></div><figcaption>Início por gênero</figcaption></figure>
-      <figure><div class="phone"><img src="img/detalhe.webp" alt="Tela de detalhes de uma obra" loading="lazy" width="540" height="1194"></div><figcaption>Detalhes da obra</figcaption></figure>
-      <figure><div class="phone"><img src="img/leitor.webp" alt="Leitor de webtoon" loading="lazy" width="540" height="1194"></div><figcaption>Leitor vertical</figcaption></figure>
-      <figure><div class="phone"><img src="img/ajustes.webp" alt="Ajustes de leitura no leitor" loading="lazy" width="540" height="1194"></div><figcaption>Ajustes de leitura</figcaption></figure>
-      <figure><div class="phone"><img src="img/feed.webp" alt="Feed para descobrir obras" loading="lazy" width="540" height="1194"></div><figcaption>Feed para descobrir</figcaption></figure>
-      <figure><div class="phone"><img src="img/selecao.webp" alt="Vários capítulos selecionados" loading="lazy" width="540" height="1194"></div><figcaption>Marcar vários capítulos</figcaption></figure>
-      <figure><div class="phone"><img src="img/biblioteca.webp" alt="Biblioteca com categorias" loading="lazy" width="540" height="1194"></div><figcaption>Biblioteca com categorias</figcaption></figure>
-      <figure><div class="phone"><img src="img/mais.webp" alt="Tela Mais com backup e downloads" loading="lazy" width="540" height="1194"></div><figcaption>Backup e downloads</figcaption></figure>
-    </div>
-  </section>
-
-  <!-- INSTALAR -->
-  <section id="instalar" class="section">
-    <h2 class="section-title">Como instalar</h2>
-    <p class="section-sub">Leva menos de um minuto. Você só faz isso uma vez, depois o app se atualiza sozinho.</p>
-    <ol class="steps">
-      <li class="step">
-        <span class="step-n">1</span>
-        <h3>Baixe o APK</h3>
-        <p>Toque em <b>Baixar o app</b> no celular. Se o navegador perguntar, escolha <b>Baixar mesmo assim</b>.</p>
-      </li>
-      <li class="step">
-        <span class="step-n">2</span>
-        <h3>Abra o arquivo</h3>
-        <p>Toque na notificação do download. Na primeira vez, o Android pede para <b>permitir instalar apps desta fonte</b>: ative a opção e volte.</p>
-      </li>
-      <li class="step">
-        <span class="step-n">3</span>
-        <h3>Instale e leia</h3>
-        <p>Toque em <b>Instalar</b>. Se o Play Protect avisar, toque em <b>Mais detalhes → Instalar mesmo assim</b>. Ele avisa porque o app não está na Play Store.</p>
-      </li>
-    </ol>
-  </section>
-
-  <!-- NOVIDADES -->
-  <section id="novidades" class="section">
-    <div class="changelog card">
-      <div class="changelog-head">
-        <div class="card-icon shape-cookie"><span class="ms">new_releases</span></div>
-        <div>
-          <h2>Novidades</h2>
-          <p id="versao" class="muted">Versão mais recente</p>
-        </div>
-      </div>
-      <div id="notas" class="md">
-        <p class="muted">Carregando as novidades…</p>
-      </div>
-      <a class="btn-text" id="notas-link" href="https://github.com/Uncountry-man/manhwa-reader/releases/latest" rel="noopener">
-        Ver no GitHub <span class="ms" aria-hidden="true">arrow_forward</span>
-      </a>
-    </div>
-  </section>
-
-  <!-- PERGUNTAS -->
-  <section class="section">
-    <h2 class="section-title">Perguntas frequentes</h2>
-    <div class="faq">
-      <details>
-        <summary>É grátis mesmo?<span class="ms" aria-hidden="true">expand_more</span></summary>
-        <p>Sim. Não tem anúncio nem assinatura. Se quiser apoiar o projeto, dá para doar qualquer valor por Pix em <b>Mais → Apoie o projeto</b>.</p>
-      </details>
-      <details>
-        <summary>Por que não está na Play Store?<span class="ms" aria-hidden="true">expand_more</span></summary>
-        <p>Apps leitores que usam extensões não são aceitos na Play Store. Por isso o app é distribuído direto pelo GitHub, assinado sempre com a mesma chave. Ele só aceita atualizações que vêm do mesmo autor.</p>
-      </details>
-      <details>
-        <summary>Preciso baixar de novo quando sair atualização?<span class="ms" aria-hidden="true">expand_more</span></summary>
-        <p>Não. O app avisa quando sai uma versão nova e se atualiza com um toque.</p>
-      </details>
-      <details>
-        <summary>Vim do Mihon/Tachiyomi. Perco minha biblioteca?<span class="ms" aria-hidden="true">expand_more</span></summary>
-        <p>Não. Faça um backup no Mihon e, no Manhwa Reader, vá em <b>Mais → Restaurar backup</b>. Os favoritos, os capítulos lidos e as categorias vêm junto.</p>
-      </details>
-      <details>
-        <summary>Funciona no meu celular?<span class="ms" aria-hidden="true">expand_more</span></summary>
-        <p>Funciona em celulares e tablets com Android 8.0 ou mais novo. No tablet, a tela se adapta com menu lateral e mais colunas.</p>
-      </details>
-    </div>
-  </section>
-
-  <!-- CTA FINAL -->
-  <section class="section">
-    <div class="final">
-      <svg class="final-shape" viewBox="0 0 100 100" aria-hidden="true"><path data-shape="12,0.06"/></svg>
-      <h2>Pronto para começar?</h2>
-      <p>Baixe agora e leia o próximo capítulo em segundos.</p>
-      <a class="btn-xl btn-inverse" href="https://github.com/Uncountry-man/manhwa-reader/releases/latest/download/ManhwaReader.apk">
-        <span class="ms" aria-hidden="true">download</span>
-        <span><strong>Baixar o app</strong><small class="baixar-info2">APK para Android</small></span>
-      </a>
-    </div>
-  </section>
+<section class="install" id="instalar">
+  <h2>Como instalar</h2>
+  <ol>
+    <li>Toque em <b>Baixar o APK</b> no celular.</li>
+    <li>Abra o arquivo baixado. Na primeira vez, o Android pede para <b>permitir apps desta fonte</b>. Ative e volte.</li>
+    <li>Toque em <b>Instalar</b>. Se o Play Protect avisar, toque em <b>Mais detalhes</b> e depois em <b>Instalar mesmo assim</b>.</li>
+  </ol>
+  <p class="why">O app não está na Play Store porque a loja não aceita leitores com extensões. Toda versão é assinada com a mesma chave, e o Android só aceita atualizações com essa assinatura.</p>
+  <details class="notes">
+    <summary>Novidades da última versão</summary>
+    <div class="md" id="notas"><p><a href="https://github.com/Uncountry-man/manhwa-reader/releases/latest">Ver no GitHub</a></p></div>
+  </details>
+</section>
 </main>
 
-<footer class="footer">
-  <p><b>Manhwa Reader</b> · RunGo Studios</p>
-  <p class="muted">O app não hospeda nenhum conteúdo: as obras vêm de fontes de terceiros instaladas como extensões.</p>
-  <p><a href="https://github.com/Uncountry-man/manhwa-reader" rel="noopener">GitHub</a> · <a href="https://github.com/Uncountry-man/manhwa-reader/issues" rel="noopener">Reportar um problema</a></p>
+<footer>
+  <span><b>Manhwa Reader</b> · RunGo Studios</span>
+  <span>O app não hospeda conteúdo. As obras vêm de fontes de terceiros, instaladas como extensões.</span>
+  <span><a href="https://github.com/Uncountry-man/manhwa-reader">GitHub</a> · <a href="https://github.com/Uncountry-man/manhwa-reader/issues">Reportar um problema</a></span>
 </footer>
+</div>
 
-<script src="app.js"></script>
+<script>
+(function () {
+  var esc = function (s) { return s.replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+  var inline = function (s) { return esc(s).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>"); };
+  function md(text) {
+    var out = "", list = false;
+    text.split(/\r?\n/).forEach(function (raw) {
+      var l = raw.trim(), m = l.match(/^[-*]\s+(.*)/);
+      if (!m && list) { out += "</ul>"; list = false; }
+      if (m) { if (!list) { out += "<ul>"; list = true; } out += "<li>" + inline(m[1]) + "</li>"; }
+      else if (/^#+\s/.test(l)) out += "<h3>" + inline(l.replace(/^#+\s*/, "")) + "</h3>";
+      else if (l) out += "<p>" + inline(l) + "</p>";
+    });
+    return out + (list ? "</ul>" : "");
+  }
+  fetch("https://api.github.com/repos/Uncountry-man/manhwa-reader/releases/latest")
+    .then(function (r) { return r.ok ? r.json() : Promise.reject(); })
+    .then(function (rel) {
+      var v = rel.tag_name.replace(/^v/, "");
+      var apk = rel.assets.filter(function (a) { return a.name === "ManhwaReader.apk"; })[0]
+             || rel.assets.filter(function (a) { return /\.apk$/i.test(a.name); })[0];
+      if (apk) {
+        var label = "Versão " + v + " · " + Math.round(apk.size / 1048576) + " MB";
+        document.querySelectorAll(".ver").forEach(function (e) { e.textContent = label; });
+        document.querySelectorAll("a.dl").forEach(function (a) { a.href = apk.browser_download_url; });
+      }
+      document.querySelector(".notes summary").textContent = "Novidades da versão " + v;
+      if (rel.body) document.getElementById("notas").innerHTML = md(rel.body);
+    })
+    .catch(function () {});
+})();
+</script>
 </body>
 </html>
