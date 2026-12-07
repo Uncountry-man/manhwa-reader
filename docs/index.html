@@ -144,6 +144,22 @@ details.notes[open] { padding-bottom: 18px; }
 .md ul { padding-left: 20px; } .md li { margin: 4px 0; color: var(--on-surface-variant); }
 .md strong { color: var(--on-surface); }
 
+/* doação */
+.pix { padding: 56px 0 72px; border-top: 1px solid var(--outline-variant); }
+.pix-card {
+  max-width: 640px; margin: 0 auto; text-align: center; padding: 40px 28px;
+  background: var(--primary-container); color: var(--on-primary-container); border-radius: 40px;
+}
+.pix-heart { width: 44px; height: 44px; fill: currentColor; margin: 0 auto 12px; display: block; }
+.pix h2 { font-size: clamp(28px, 4vw, 38px); font-weight: 800; letter-spacing: -.02em; }
+.pix-card > p { margin: 12px auto 24px; max-width: 42ch; opacity: .9; }
+.pix-key { display: grid; gap: 2px; width: fit-content; max-width: 100%; margin: 0 auto 20px; padding: 14px 22px; border-radius: 20px; background: var(--surface); color: var(--on-surface); }
+.pix-label { font-size: 13px; font-weight: 600; color: var(--on-surface-variant); }
+.pix-key code { font: 600 17px/1.4 var(--font); word-break: break-all; user-select: all; }
+.pix-copy { border: 0; cursor: pointer; font-family: inherit; }
+.pix-copy.ok { border-radius: 18px; }
+.pix-how { margin-top: 18px; font-size: 14px; opacity: .85; }
+
 footer { padding: 32px 0 48px; border-top: 1px solid var(--outline-variant); font-size: 14px; color: var(--on-surface-variant); display: grid; gap: 6px; }
 
 @media (max-width: 760px) {
@@ -271,12 +287,29 @@ footer { padding: 32px 0 48px; border-top: 1px solid var(--outline-variant); fon
     <div class="md" id="notas"><p><a href="https://github.com/Uncountry-man/manhwa-reader/releases/latest">Ver no GitHub</a></p></div>
   </details>
 </section>
+
+<section class="pix" id="apoie">
+  <div class="pix-card">
+    <svg class="pix-heart" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 21-1.45-1.3Q8 17.4 6.35 15.75T3.7 12.8Q2.7 11.5 2.35 10.4T2 8.15Q2 5.8 3.58 4.23T7.5 2.65q1.3 0 2.48.55T12 4.75q.85-1 2.03-1.55t2.47-.55q2.35 0 3.93 1.58T22 8.15q0 1.15-.35 2.25t-1.35 2.4q-1 1.3-2.65 2.95t-4.2 3.95L12 21Z"/></svg>
+    <h2>Apoie o Komi</h2>
+    <p>O app é grátis e sem anúncios. Se ele te ajuda, qualquer valor via Pix ajuda a manter o projeto.</p>
+    <div class="pix-key">
+      <span class="pix-label">Chave Pix (e-mail)</span>
+      <code id="pix-chave">netofilho1314@gmail.com</code>
+    </div>
+    <button class="btn btn-lg pix-copy" type="button" data-key="netofilho1314@gmail.com">
+      <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18q-.83 0-1.41-.59T7 16V4q0-.82.59-1.41T9 2h9q.83 0 1.41.59T20 4v12q0 .83-.59 1.41T18 18H9Zm0-2h9V4H9v12Zm-4 6q-.83 0-1.41-.59T3 20V6h2v14h11v2H5Z"/></svg>
+      <span class="pix-copy-text">Copiar chave Pix</span>
+    </button>
+    <p class="pix-how">No app do seu banco: Pix → Pagar com chave → cole a chave e escolha o valor.</p>
+  </div>
+</section>
 </main>
 
 <footer>
   <span><b>Komi</b> · RunGo Studios</span>
   <span>O app não hospeda conteúdo. As obras vêm de fontes de terceiros, instaladas como extensões.</span>
-  <span><a href="https://github.com/Uncountry-man/manhwa-reader">GitHub</a> · <a href="https://github.com/Uncountry-man/manhwa-reader/issues">Reportar um problema</a></span>
+  <span><a href="https://github.com/Uncountry-man/manhwa-reader">GitHub</a> · <a href="https://github.com/Uncountry-man/manhwa-reader/issues">Reportar um problema</a> · <a href="#apoie">Apoie com Pix</a></span>
 </footer>
 </div>
 
@@ -295,6 +328,20 @@ footer { padding: 32px 0 48px; border-top: 1px solid var(--outline-variant); fon
     });
     return out + (list ? "</ul>" : "");
   }
+  var copy = document.querySelector(".pix-copy");
+  copy.addEventListener("click", function () {
+    var key = copy.getAttribute("data-key"), label = copy.querySelector(".pix-copy-text");
+    var done = function () {
+      label.textContent = "Chave copiada!"; copy.classList.add("ok");
+      setTimeout(function () { label.textContent = "Copiar chave Pix"; copy.classList.remove("ok"); }, 2500);
+    };
+    var fallback = function () {
+      var r = document.createRange(); r.selectNodeContents(document.getElementById("pix-chave"));
+      var sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+      try { document.execCommand("copy"); done(); } catch (e) { label.textContent = "Segure a chave para copiar"; }
+    };
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(key).then(done, fallback); else fallback();
+  });
   fetch("https://api.github.com/repos/Uncountry-man/manhwa-reader/releases/latest")
     .then(function (r) { return r.ok ? r.json() : Promise.reject(); })
     .then(function (rel) {
