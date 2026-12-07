@@ -309,13 +309,16 @@ private fun PixDialog(onDismiss: () -> Unit) {
                     .clip(RoundedCornerShape(28.dp))
                     .background(MaterialTheme.colorScheme.surfaceContainerHighest)
                     .clickable { copy() }
-                    .padding(start = 20.dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
+                    .padding(start = 20.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Column(Modifier.weight(1f)) {
-                    Text("Chave Pix · e-mail", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-                    Text(PIX_KEY, style = MaterialTheme.typography.bodyLargeEmphasized, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                }
+                Text(
+                    PIX_KEY,
+                    style = MaterialTheme.typography.bodyLargeEmphasized,
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
                 androidx.compose.material3.FilledTonalIconButton(onClick = { copy() }) {
                     androidx.compose.animation.AnimatedContent(copied, label = "copied") { done ->
                         Icon(if (done) Icons.Default.Check else CopyIcon, if (done) "Copiada" else "Copiar")
