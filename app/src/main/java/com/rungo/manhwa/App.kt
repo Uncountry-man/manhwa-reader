@@ -1,0 +1,97 @@
+package com.rungo.manhwa
+
+import android.app.Application
+import android.content.Context
+import kotlinx.coroutines.launch
+import com.rungo.manhwa.data.AutoInstaller
+import com.rungo.manhwa.data.ExtensionManager
+import com.rungo.manhwa.data.ImageLoader
+import com.rungo.manhwa.data.Library
+import com.rungo.manhwa.data.Settings
+import eu.kanade.tachiyomi.network.JavaScriptEngine
+import eu.kanade.tachiyomi.network.NetworkHelper
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.protobuf.ProtoBuf
+import uy.kohesive.injekt.Injekt
+import uy.kohesive.injekt.api.addSingleton
+import uy.kohesive.injekt.api.addSingletonFactory
+
+class App : Application() {
+
+    lateinit var network: NetworkHelper
+        private set
+    lateinit var extensions: ExtensionManager
+        private set
+    lateinit var library: Library
+        private set
+    lateinit var images: ImageLoader
+        private set
+    lateinit var settings: Settings
+        private set
+    lateinit var autoInstaller: AutoInstaller
+        private set
+    lateinit var updater: com.rungo.manhwa.data.Updater
+        private set
+
+    override fun onCreate() {
+        super.onCreate()
+        instance = this
+
+        val json = Json {
+            ignoreUnknownKeys = true
+            explicitNulls = false
+        }
+        network = NetworkHelper(this)
+
+        // O que as extensões pedem via Injekt (igual ao Mihon)
+        Injekt.addSingleton<Application>(this)
+        Injekt.addSingleton<Context>(this)
+        Injekt.addSingleton<Json>(json)
+        Injekt.addSingleton<ProtoBuf>(ProtoBuf)
+        Injekt.addSingleton<NetworkHelper>(network)
+        Injekt.addSingletonFactory<JavaScriptEngine> { JavaScriptEngine(this) }
+
+        settings = Settings(this)
+        library = Library(this, json)
+        images = ImageLoader(this, network)
+        com.rungo.manhwa.data.MetaCache.init(this)
+        // faxina do cache em segundo plano (LRU), sem atrasar a abertura
+        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+            kotlinx.coroutines.delay(5_000)
+            runCatching { images.trimCoverCache(); images.trimPageCache(); com.rungo.manhwa.data.MetaCache.flushAndTrim() }
+        }
+        extensions = ExtensionManager(this, network)
+        extensions.init()
+        // instala sozinho as extensões dos idiomas escolhidos (ver AutoInstaller)
+        autoInstaller = AutoInstaller(extensions, settings).also { it.start() }
+        updater = com.rungo.manhwa.data.Updater(this, network, json)
+    }
+
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        images.trimMemory(level)
+        if (level >= TRIM_MEMORY_BACKGROUND) com.rungo.manhwa.data.MetaCache.clearMemory()
+        // app foi para o fundo: grava as contagens e arruma o disco
+        if (level >= TRIM_MEMORY_UI_HIDDEN) {
+            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+                runCatching { com.rungo.manhwa.data.MetaCache.flushAndTrim(); images.trimCoverCache() }
+            }
+        }
+    }
+
+    /** Tamanho total do cache (capas, páginas, dados e rede), em bytes. */
+    fun cacheBytes(): Long = images.coverBytes() + images.pageBytes() + com.rungo.manhwa.data.MetaCache.sizeBytes() +
+        (runCatching { network.client.cache?.size() }.getOrNull() ?: 0L)
+
+    fun clearCache() {
+        images.clearAll()
+        com.rungo.manhwa.data.MetaCache.clear()
+        com.rungo.manhwa.ui.ChapterCache.map.clear()
+        runCatching { network.client.cache?.evictAll() }
+    }
+
+    companion object {
+        lateinit var instance: App
+            private set
+    }
+}

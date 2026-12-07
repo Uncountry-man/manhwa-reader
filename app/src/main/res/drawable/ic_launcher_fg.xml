@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Komi: hexágono roxo (no lugar do círculo do Mihon) com こ (ko) na mesma fonte do ícone do Mihon
+     (Noto Sans CJK JP Black, contorno extraído da fonte) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- reduzido para ficar do tamanho do círculo do Mihon (sem estourar na máscara) -->
+    <group android:pivotX="54" android:pivotY="54" android:scaleX="0.68" android:scaleY="0.68">
+        <path
+            android:fillColor="#FFF1EAFF"
+            android:strokeColor="#FF6A3DE8"
+            android:strokeWidth="7"
+            android:strokeLineJoin="round"
+            android:pathData="M54,22 L81.7,38 L81.7,70 L54,86 L26.3,70 L26.3,38 Z" />
+    </group>
+    <path
+        android:fillColor="#FF12101C"
+        android:pathData="M45.2 41.72V46.71C47.77 46.9 50.5 47.06 53.81 47.06C56.82 47.06 60.91 46.87 63.11 46.68V41.66C60.66 41.91 56.88 42.1 53.78 42.1C50.43 42.1 47.52 41.97 45.2 41.72ZM48.57 55.21 43.65 54.77C43.43 55.89 43.03 57.44 43.03 59.33C43.03 63.8 46.56 66.34 54.09 66.34C58.4 66.34 62 65.97 64.97 65.31L64.94 59.98C61.97 60.76 58.03 61.22 53.91 61.22C49.72 61.22 48.11 59.89 48.11 58.15C48.11 57.16 48.33 56.26 48.57 55.21Z" />
+</vector>

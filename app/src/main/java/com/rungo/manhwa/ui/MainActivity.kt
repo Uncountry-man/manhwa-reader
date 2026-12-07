@@ -1,0 +1,228 @@
+package com.rungo.manhwa.ui
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.PredictiveBackHandler
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibilityScope
+import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.SaveableStateHolder
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowCompat
+import com.rungo.manhwa.App
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+val LocalNav = staticCompositionLocalOf<Navigator> { error("sem navigator") }
+
+/** Escopos da transição entre telas, para elementos compartilhados (capa da grade → capa do Detalhe). */
+val LocalSharedScope = compositionLocalOf<SharedTransitionScope?> { null }
+val LocalNavAnimScope = compositionLocalOf<AnimatedVisibilityScope?> { null }
+
+/** Elemento compartilhado entre telas; sem escopo (ou sem chave) não faz nada. */
+@Composable
+fun Modifier.sharedCover(key: String?): Modifier {
+    val shared = LocalSharedScope.current ?: return this
+    val anim = LocalNavAnimScope.current ?: return this
+    if (key == null) return this
+    return with(shared) { this@sharedCover.sharedElement(rememberSharedContentState(key), anim) }
+}
+
+/** Telas que desenham atrás da status bar com fundo escuro pedem ícones claros aqui. */
+object SystemBars {
+    var overDarkContent by mutableStateOf(false)
+    /** A aba Feed (escura, imersiva) está aberta na Home. */
+    var feedOnTop by mutableStateOf(false)
+}
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContent {
+            AppTheme {
+                Surface(color = MaterialTheme.colorScheme.background) {
+                    AppRoot()
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AppRoot() {
+    val onboarded by App.instance.settings.onboarded.collectAsState()
+    // Fora do "if": reabrir as boas-vindas (Idiomas) não perde a pilha nem as abas.
+    val nav = remember { Navigator() }
+    val holder = rememberSaveableStateHolder()
+    val preparing by App.instance.settings.preparing.collectAsState()
+    val dark = appIsDark()
+    val view = LocalView.current
+    val current = nav.current
+    // 0 = boas-vindas/idiomas, 1 = preparando fontes, 2 = app
+    val stage = when {
+        !onboarded -> 0
+        preparing -> 1
+        else -> 2
+    }
+    val reader = stage == 2 && current is Screen.Reader
+    val overDark = stage == 2 && current is Screen.Detail && SystemBars.overDarkContent
+    val feed = stage == 2 && current is Screen.Home && SystemBars.feedOnTop
+    SideEffect {
+        val window = (view.context as? android.app.Activity)?.window ?: return@SideEffect
+        val c = WindowCompat.getInsetsController(window, view)
+        c.isAppearanceLightStatusBars = !dark && !reader && !overDark && !feed
+        c.isAppearanceLightNavigationBars = !dark && !reader && !feed
+    }
+
+    val motion = MaterialTheme.motionScheme
+    AnimatedContent(
+        targetState = stage,
+        transitionSpec = {
+            (fadeIn(motion.slowEffectsSpec()) + scaleIn(motion.defaultSpatialSpec(), initialScale = 0.94f)) togetherWith
+                fadeOut(motion.fastEffectsSpec())
+        },
+        label = "stage",
+    ) { s ->
+        when (s) {
+            0 -> WelcomeScreen()
+            1 -> PreparingScreen()
+            else -> CompositionLocalProvider(LocalNav provides nav) {
+                NavHost(nav, holder)
+                UpdatePrompt()
+            }
+        }
+    }
+}
+
+@Composable
+private fun NavHost(nav: Navigator, holder: SaveableStateHolder) {
+    val scope = rememberCoroutineScope()
+    // Voltar preditivo: a tela atual encolhe/arredonda acompanhando o gesto.
+    val backProgress = remember { Animatable(0f) }
+    var backScreenId by remember { mutableLongStateOf(-1L) }
+    var backEdge by remember { mutableStateOf(0) }
+    PredictiveBackHandler(enabled = nav.stack.size > 1) { progress ->
+        backScreenId = nav.current.id
+        try {
+            progress.collect { e ->
+                backEdge = e.swipeEdge
+                backProgress.snapTo(e.progress)
+            }
+            nav.pop()
+        } catch (e: CancellationException) {
+            scope.launch { backProgress.animateTo(0f) }
+            throw e
+        }
+    }
+    // descarta o estado salvo das telas que saíram (depois da animação)
+    LaunchedEffect(nav.stack.size, nav.current.id) {
+        delay(900)
+        if (nav.stack.none { it.id == backScreenId }) {
+            backProgress.snapTo(0f)
+            backScreenId = -1L
+        }
+        nav.removed.forEach { holder.removeState(it) }
+        nav.removed.clear()
+    }
+
+    val motion = MaterialTheme.motionScheme
+    SharedTransitionLayout {
+        AnimatedContent(
+            targetState = nav.current,
+            contentKey = { it.id },
+            transitionSpec = {
+                val pop = nav.lastWasPop
+                val spatial = motion.defaultSpatialSpec<IntOffset>()
+                val fx = motion.defaultEffectsSpec<Float>()
+                val toReader = targetState is Screen.Reader || initialState is Screen.Reader
+                val spec = if (toReader) {
+                    (fadeIn(fx) + scaleIn(motion.defaultSpatialSpec(), initialScale = if (pop) 1.04f else 0.96f)) togetherWith
+                        (fadeOut(motion.fastEffectsSpec()) + scaleOut(motion.defaultSpatialSpec(), targetScale = if (pop) 0.96f else 1.04f))
+                } else if (!pop) {
+                    (slideInHorizontally(spatial) { it / 4 } + fadeIn(fx)) togetherWith
+                        (slideOutHorizontally(spatial) { -it / 10 } + fadeOut(fx))
+                } else {
+                    (slideInHorizontally(spatial) { -it / 10 } + fadeIn(fx)) togetherWith
+                        (slideOutHorizontally(spatial) { it / 4 } + fadeOut(fx))
+                }
+                spec.apply { targetContentZIndex = if (pop) -1f else 1f }
+            },
+            label = "nav",
+        ) { screen ->
+            CompositionLocalProvider(
+                LocalSharedScope provides this@SharedTransitionLayout,
+                LocalNavAnimScope provides this,
+            ) {
+                val predictive = screen.id == backScreenId
+                val p = if (predictive) backProgress.value else 0f
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            if (p > 0f) {
+                                val s = 1f - 0.1f * p
+                                scaleX = s
+                                scaleY = s
+                                // desliza para o lado oposto à borda do gesto
+                                translationX = (if (backEdge == 0) 1 else -1) * 32.dp.toPx() * p
+                            }
+                        }
+                        .clip(RoundedCornerShape((32 * p).dp))
+                        .background(MaterialTheme.colorScheme.background),
+                ) {
+                    holder.SaveableStateProvider(screen.id) {
+                        when (screen) {
+                            is Screen.Home -> HomeScreen()
+                            is Screen.Browse -> BrowseScreen(screen.state)
+                            is Screen.GlobalSearch -> GlobalSearchScreen(screen.state)
+                            is Screen.Detail -> DetailScreen(screen.state, screen.coverKey)
+                            is Screen.Migrate -> MigrateScreen(screen.state)
+                            is Screen.Reader -> ReaderTheme { ReaderScreen(screen.manga, screen.chapterUrl) }
+                            is Screen.Web -> WebScreen(screen.url, screen.sourceId)
+                            is Screen.Extensions -> ExtensionsScreen()
+                            is Screen.About -> AboutScreen()
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
