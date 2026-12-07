@@ -46,6 +46,7 @@ body { margin: 0; font: 400 17px/1.55 var(--font); background: var(--surface); c
 img { display: block; max-width: 100%; height: auto; }
 a { color: var(--primary); }
 h1, h2, h3, p, ul, ol { margin: 0; }
+h1, h2, .hero p { text-wrap: balance; }
 .wrap { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
 svg.i { width: 24px; height: 24px; fill: currentColor; flex: none; }
 
@@ -82,6 +83,7 @@ svg.i { width: 24px; height: 24px; fill: currentColor; flex: none; }
 .hero h1 { font-size: clamp(40px, 6.4vw, 72px); line-height: 1.04; font-weight: 800; letter-spacing: -.03em; }
 .hero p { margin: 20px 0 32px; font-size: 20px; color: var(--on-surface-variant); max-width: 36ch; }
 .hero .note { margin: 16px 0 0; font-size: 15px; max-width: none; }
+.hero-icon { display: none; }
 .art { position: relative; isolation: isolate; }
 /* forma "cookie" de 9 lados do M3E atrás do celular */
 .art::before {
@@ -135,8 +137,15 @@ footer { padding: 32px 0 48px; border-top: 1px solid var(--outline-variant); fon
   body { font-size: 16px; }
   .top { height: 64px; }
   .hero, .feature, .feature.flip, .feature.reader { grid-template-columns: 1fr; gap: 28px; }
-  .hero { padding: 12px 0 48px; }
-  .hero p { font-size: 18px; margin: 16px 0 24px; }
+  /* topo no celular: centralizado, como a página de um app na loja */
+  .top { display: none; }
+  .hero { padding: 40px 0 48px; text-align: center; justify-items: center; gap: 36px; }
+  .hero-icon { display: block; margin: 0 auto 20px; border-radius: 24px; box-shadow: 0 0 0 1px var(--outline-variant), 0 8px 24px -10px rgba(0,0,0,.4); }
+  .hero h1 { font-size: 48px; }
+  .hero h1 .comma { display: none; }
+  .hero h1 .sub { display: block; margin-top: 8px; font-size: 22px; line-height: 1.3; font-weight: 600; letter-spacing: 0; color: var(--on-surface-variant); }
+  .hero p { font-size: 17px; margin: 16px auto 28px; }
+  .hero .btn-lg { text-align: left; }
   .hero .note { font-size: 14px; }
   /* no celular o texto vem antes e a tela fica menor */
   .feature .shots, .feature.flip .shots { order: 2; }
@@ -162,7 +171,8 @@ footer { padding: 32px 0 48px; border-top: 1px solid var(--outline-variant); fon
 <main>
 <section class="hero">
   <div>
-    <h1>Komi, o leitor de manhwa para Android</h1>
+    <img class="hero-icon" src="icon.svg" alt="" width="88" height="88">
+    <h1>Komi<span class="comma">,</span> <span class="sub">o leitor de manhwa para Android</span></h1>
     <p>Abra o app, escolha uma obra e comece a ler. As fontes se instalam sozinhas e o app se atualiza sozinho.</p>
     <a class="btn btn-lg dl" href="https://github.com/Uncountry-man/manhwa-reader/releases/latest/download/ManhwaReader.apk">
       <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.6 7.4 11l1.4-1.4 2.2 2.2V4h2v7.8l2.2-2.2 1.4 1.4L12 15.6ZM5 20v-2h14v2H5Z"/></svg>
