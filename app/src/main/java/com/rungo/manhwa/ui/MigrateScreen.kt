@@ -161,7 +161,7 @@ fun MigrateScreen(state: MigrateState) {
                     }
                 },
                 navigationIcon = {
-                    IconButton(onClick = { nav.pop() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Voltar") }
+                    AnimatedIconButton(motion = IconMotion.NudgeLeft, onClick = { nav.pop() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Voltar") }
                 },
             )
         },
@@ -181,7 +181,7 @@ fun MigrateScreen(state: MigrateState) {
                     label = { Text("Título para buscar nas outras fontes") },
                     leadingIcon = { Icon(Icons.Default.Search, null) },
                     trailingIcon = {
-                        if (state.query.isNotEmpty()) IconButton(onClick = { state.query = "" }) { Icon(Icons.Default.Clear, "Limpar") }
+                        if (state.query.isNotEmpty()) AnimatedIconButton(motion = IconMotion.Twist, onClick = { state.query = "" }) { Icon(Icons.Default.Clear, "Limpar") }
                     },
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     keyboardActions = KeyboardActions(onSearch = { state.search() }),

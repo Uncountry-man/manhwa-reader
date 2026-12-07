@@ -317,7 +317,7 @@ private fun LanguagesStep(onBack: () -> Unit) {
     BackHandler(onBack = onBack)
 
     Column(Modifier.fillMaxSize().safeDrawingPadding().centeredMaxWidth().padding(horizontal = 20.dp)) {
-        IconButton(onClick = onBack, modifier = Modifier.padding(top = 4.dp)) {
+        AnimatedIconButton(motion = IconMotion.NudgeLeft, onClick = onBack, modifier = Modifier.padding(top = 4.dp)) {
             Icon(Icons.AutoMirrored.Filled.ArrowBack, "Voltar")
         }
         Text("Em quais idiomas você quer ler?", style = MaterialTheme.typography.headlineMediumEmphasized)

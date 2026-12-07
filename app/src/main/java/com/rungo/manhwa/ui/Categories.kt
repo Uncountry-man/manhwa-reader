@@ -177,12 +177,12 @@ fun ManageCategoriesSheet(onDismiss: () -> Unit) {
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
-                        IconButton(onClick = { lib.moveCategory(c.id, -1) }, enabled = i > 0) { Icon(Icons.Default.KeyboardArrowUp, "Subir") }
-                        IconButton(onClick = { lib.moveCategory(c.id, 1) }, enabled = i < cats.lastIndex) {
+                        AnimatedIconButton(motion = IconMotion.NudgeUp, onClick = { lib.moveCategory(c.id, -1) }, enabled = i > 0) { Icon(Icons.Default.KeyboardArrowUp, "Subir") }
+                        AnimatedIconButton(motion = IconMotion.Drop, onClick = { lib.moveCategory(c.id, 1) }, enabled = i < cats.lastIndex) {
                             Icon(Icons.Default.KeyboardArrowDown, "Descer")
                         }
-                        IconButton(onClick = { renaming = c }) { Icon(EditIcon, "Renomear") }
-                        IconButton(onClick = { deleting = c }) { Icon(DeleteIcon, "Apagar") }
+                        AnimatedIconButton(motion = IconMotion.Wiggle, onClick = { renaming = c }) { Icon(EditIcon, "Renomear") }
+                        AnimatedIconButton(motion = IconMotion.Wiggle, onClick = { deleting = c }) { Icon(DeleteIcon, "Apagar") }
                     }
                 }
             }

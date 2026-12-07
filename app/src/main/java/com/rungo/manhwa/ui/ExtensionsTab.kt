@@ -62,7 +62,7 @@ fun ExtensionsScreen() {
             androidx.compose.material3.TopAppBar(
                 title = { Text("Extensões (avançado)") },
                 navigationIcon = {
-                    IconButton(onClick = { nav.pop() }) {
+                    AnimatedIconButton(motion = IconMotion.NudgeLeft, onClick = { nav.pop() }) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, "Voltar")
                     }
                 },
@@ -113,8 +113,8 @@ fun ExtensionsTab() {
                 leadingIcon = { Icon(Icons.Default.Search, null) },
                 modifier = Modifier.weight(1f).padding(vertical = 6.dp),
             )
-            IconButton(onClick = { scope.launch { mgr.refresh() } }) { Icon(Icons.Default.Refresh, "Atualizar") }
-            IconButton(onClick = { App.instance.settings.reopenOnboarding() }) { Icon(Icons.Default.Settings, "Idiomas") }
+            AnimatedIconButton(motion = IconMotion.Spin, onClick = { scope.launch { mgr.refresh() } }) { Icon(Icons.Default.Refresh, "Atualizar") }
+            AnimatedIconButton(motion = IconMotion.Twist, onClick = { App.instance.settings.reopenOnboarding() }) { Icon(Icons.Default.Settings, "Idiomas") }
         }
         LazyRow(
             contentPadding = PaddingValues(horizontal = 12.dp),
