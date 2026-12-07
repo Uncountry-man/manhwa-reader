@@ -17,7 +17,7 @@ android {
         minSdk = 26
         targetSdk = 36
         // Só mude versionName ("1.2.3"); o versionCode sai dele (1.2.3 -> 10203).
-        versionName = "1.0.1"
+        versionName = "1.0.2"
         versionCode = versionName!!.split(".").map { it.toInt() }.let { (a, b, c) -> a * 10000 + b * 100 + c }
         // Repositório GitHub ("dono/repo") de onde o app busca atualizações (Releases).
         buildConfigField("String", "UPDATE_REPO", "\"Uncountry-man/manhwa-reader\"")
