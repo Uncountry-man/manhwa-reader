@@ -78,6 +78,7 @@ import com.rungo.manhwa.App
 import com.rungo.manhwa.data.MangaRef
 import com.rungo.manhwa.data.ManhwaFilter
 import com.rungo.manhwa.data.MetaCache
+import com.rungo.manhwa.data.SeenHistory
 import com.rungo.manhwa.data.filterChaptersByLang
 import eu.kanade.tachiyomi.source.CatalogueSource
 import eu.kanade.tachiyomi.source.model.Page
@@ -147,6 +148,8 @@ class ReelsState private constructor() {
     private val feeders = mutableListOf<Feeder>()
     private val tried = HashSet<Long>()
     private val seen = HashSet<String>()
+    /** Obras vistas há pouco (ou já na Biblioteca): só entram se as fontes não tiverem nada novo. */
+    private val stale = ArrayList<Pair<MangaRef, CatalogueSource>>()
     private val fetchLimit = Semaphore(3)
     private val prepLimit = Semaphore(PREP_PARALLEL)
     private val jobs = mutableListOf<Job>()
@@ -164,6 +167,7 @@ class ReelsState private constructor() {
         feeders.clear()
         tried.clear()
         seen.clear()
+        stale.clear()
         failStreak = 0
         anySource = false
         anyReady = false
@@ -185,10 +189,10 @@ class ReelsState private constructor() {
         drain()
         val ahead = items.size - pager.currentPage
         if (ahead <= LOOKAHEAD) {
-            for (f in feeders.toList()) if (!f.busy && f.hasNext && f.buffer.size < 4) fetch(f)
+            for (f in feeders.toList()) if (!f.busy && f.hasNext && f.page < MAX_PAGES && f.buffer.size < 4) fetch(f)
         }
         val idle = feeders.none { it.busy || it.buffer.isNotEmpty() }
-        if (items.isEmpty() && idle && (feeders.isEmpty() || feeders.none { it.hasNext })) failed = true
+        if (items.isEmpty() && idle && stale.isEmpty() && (feeders.isEmpty() || feeders.none { it.hasNext })) failed = true
     }
 
     private fun drain() {
@@ -202,9 +206,27 @@ class ReelsState private constructor() {
             val f = withStock.filter { it.source.id != lastId }.maxByOrNull { it.buffer.size }
                 ?: withStock.firstOrNull() ?: break
             val m = f.buffer.removeFirst()
-            if (seen.add(titleKey(m.title))) items += ReelItem(m, f.source)
+            val k = titleKey(m.title)
+            if (k in seen) continue
+            if (SeenHistory.isStale(SeenHistory.Area.FEED, m.title)) {
+                stale += m to f.source // fica para o fim: busca a próxima página atrás de obra nova
+                continue
+            }
+            seen += k
+            items += ReelItem(m, f.source)
         }
-        feeders.removeAll { !it.hasNext && !it.busy && it.buffer.isEmpty() }
+        feeders.removeAll { (!it.hasNext || it.page >= MAX_PAGES) && !it.busy && it.buffer.isEmpty() }
+        // nada novo chegando: usa as já vistas, das mais antigas para as mais recentes
+        val waiting = feeders.any { it.busy || it.buffer.isNotEmpty() || (it.hasNext && it.page < MAX_PAGES) }
+        if (!waiting && items.size - pager.currentPage < target && stale.isNotEmpty()) {
+            stale.sortBy { SeenHistory.lastSeen(SeenHistory.Area.FEED, it.first.title) }
+            val it = stale.iterator()
+            while (items.size - pager.currentPage < target && it.hasNext()) {
+                val (m, src) = it.next()
+                it.remove()
+                if (seen.add(titleKey(m.title))) items += ReelItem(m, src)
+            }
+        }
     }
 
     /** Até [MAX_SOURCES] fontes ativas, sorteadas entre as visíveis (as focadas em manhwa primeiro). */
@@ -251,6 +273,7 @@ class ReelsState private constructor() {
 
     /** Chamado quando a obra atual muda: prepara a atual e as próximas, cancela o que ficou para trás. */
     fun onPage(cur: Int) {
+        items.getOrNull(cur)?.let { SeenHistory.mark(SeenHistory.Area.FEED, it.manga.title) }
         if (items.size - cur <= 5) pull()
         items.toList().forEachIndexed { i, item ->
             when {
@@ -414,6 +437,8 @@ class ReelsState private constructor() {
             }.awaitAll().filterNotNull()
         }
         const val MAX_SOURCES = 4
+        /** Até quantas páginas de cada fonte buscar atrás de obras ainda não vistas. */
+        const val MAX_PAGES = 8
         /** Quantas obras manter enfileiradas à frente da atual. */
         const val LOOKAHEAD = 6
         const val PREFETCH = 3

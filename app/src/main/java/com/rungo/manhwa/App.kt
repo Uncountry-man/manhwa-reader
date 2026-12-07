@@ -60,6 +60,7 @@ class App : Application() {
         library = Library(this, json)
         images = ImageLoader(this, network)
         com.rungo.manhwa.data.MetaCache.init(this)
+        com.rungo.manhwa.data.SeenHistory.init(this)
         // faxina do cache em segundo plano (LRU), sem atrasar a abertura
         kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
             kotlinx.coroutines.delay(5_000)
@@ -81,6 +82,7 @@ class App : Application() {
         if (level >= TRIM_MEMORY_UI_HIDDEN) {
             kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
                 runCatching { com.rungo.manhwa.data.MetaCache.flushAndTrim(); images.trimCoverCache() }
+                com.rungo.manhwa.data.SeenHistory.flush()
             }
         }
     }
@@ -93,6 +95,7 @@ class App : Application() {
         images.clearAll()
         com.rungo.manhwa.data.MetaCache.clear()
         com.rungo.manhwa.ui.ChapterCache.map.clear()
+        com.rungo.manhwa.data.SeenHistory.clear()
         runCatching { network.client.cache?.evictAll() }
     }
 

@@ -96,6 +96,7 @@ import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import java.text.Normalizer
+import com.rungo.manhwa.data.SeenHistory
 import kotlin.random.Random
 
 /** Gênero do feed. [aliases] (sem acento, minúsculo) casam com os nomes dos filtros das fontes (pt/en/es). */
@@ -185,6 +186,8 @@ class FeedState(val genre: Genre) {
     private val feeders = mutableListOf<Feeder>()
     private val tried = HashSet<Long>()
     private val seen = HashSet<String>()
+    /** Obras vistas há pouco (ou já na Biblioteca): só entram se as fontes não tiverem nada novo. */
+    private val stale = ArrayList<MangaRef>()
     private val limit = Semaphore(3)
     private var job: Job? = null
 
@@ -195,6 +198,7 @@ class FeedState(val genre: Genre) {
         feeders.clear()
         tried.clear()
         seen.clear()
+        stale.clear()
         exhausted = false
         loading = false
         loadMore()
@@ -207,31 +211,46 @@ class FeedState(val genre: Genre) {
             try {
                 var added = 0
                 var rounds = 0
-                while (added < PAGE && rounds < 5) {
+                while (added < PAGE && rounds < 6) {
                     rounds++
                     withContext(Dispatchers.IO) { topUp() }
                     if (feeders.isEmpty()) break
-                    val need = feeders.filter { it.buffer.size < 4 && it.hasNext }
+                    val need = feeders.filter { it.buffer.size < 4 && it.hasNext && it.page < MAX_PAGES }
                     coroutineScope {
                         need.map { f -> async(Dispatchers.IO) { limit.withPermit { fetch(f) } } }.awaitAll()
                     }
-                    feeders.removeAll { it.buffer.isEmpty() && !it.hasNext }
+                    feeders.removeAll { it.buffer.isEmpty() && (!it.hasNext || it.page >= MAX_PAGES) }
                     // intercala: uma obra de cada fonte por vez
                     while (added < PAGE) {
                         var progressed = false
                         for (f in feeders) {
                             val m = f.buffer.removeFirstOrNull() ?: continue
                             progressed = true
-                            if (seen.add(titleKey(m.title))) {
-                                items += m
-                                added++
-                                if (added >= PAGE) break
+                            val k = titleKey(m.title)
+                            if (k in seen) continue
+                            if (SeenHistory.isStale(SeenHistory.Area.HOME, m.title)) {
+                                stale += m // fica para o fim: busca a próxima página atrás de obra nova
+                                continue
                             }
+                            seen += k
+                            items += m
+                            added++
+                            if (added >= PAGE) break
                         }
                         if (!progressed) break
                     }
                 }
-                if (added == 0 && feeders.isEmpty()) exhausted = true
+                // as fontes acabaram: completa com as já vistas, das mais antigas para as mais recentes
+                if (added < PAGE && feeders.none { it.buffer.isNotEmpty() || (it.hasNext && it.page < MAX_PAGES) }) {
+                    stale.sortBy { SeenHistory.lastSeen(SeenHistory.Area.HOME, it.title) }
+                    val it = stale.iterator()
+                    while (added < PAGE && it.hasNext()) {
+                        val m = it.next()
+                        it.remove()
+                        if (seen.add(titleKey(m.title))) { items += m; added++ }
+                    }
+                }
+                if (added == 0 && feeders.isEmpty() && stale.isEmpty()) exhausted = true
             } finally {
                 loading = false
             }
@@ -243,7 +262,8 @@ class FeedState(val genre: Genre) {
         if (feeders.size >= MAX_SOURCES) return
         val mgr = App.instance.extensions
         val manhwaPkgs = mgr.available.value.filter { ManhwaFilter.isManhwa(it) }.map { it.packageName }.toSet()
-        val rnd = Random(genre.id.hashCode())
+        // muda a cada abertura do app, para não cair sempre nas mesmas fontes
+        val rnd = Random(genre.id.hashCode().toLong() xor SeenHistory.sessionSeed)
         val candidates = mgr.visibleSources()
             .filter { it.id !in tried }
             .shuffled(rnd)
@@ -285,6 +305,8 @@ class FeedState(val genre: Genre) {
     companion object {
         const val PAGE = 15
         const val MAX_SOURCES = 4
+        /** Até quantas páginas de cada fonte buscar atrás de obras ainda não vistas. */
+        const val MAX_PAGES = 6
         private val cache = HashMap<String, FeedState>()
 
         /** Cache em memória por gênero: voltar para a Home não refaz as consultas. */
@@ -439,7 +461,10 @@ fun FeedTab(onOpenSources: () -> Unit) {
                 span = { i, _ -> GridItemSpan(if (isFeatured(i)) maxLineSpan else 1) },
             ) { i, m ->
                 val src = mgr.sourceById(m.sourceId)
-                LaunchedEffect(m.key) { ChapterCounts.load(m, src) }
+                LaunchedEffect(m.key) {
+                    SeenHistory.mark(SeenHistory.Area.HOME, m.title)
+                    ChapterCounts.load(m, src)
+                }
                 val caps = ChapterCounts.get(m)?.let { "$it caps" }
                 val capsLoading = caps == null && ChapterCounts.isLoading(m)
                 if (isFeatured(i)) {
