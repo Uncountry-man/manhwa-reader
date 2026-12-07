@@ -83,7 +83,7 @@ class CrashReporter(private val context: Context) {
     fun shareIntent(r: Report): Intent =
         Intent.createChooser(
             Intent(Intent.ACTION_SEND).setType("text/plain")
-                .putExtra(Intent.EXTRA_SUBJECT, "Relatório de falha · Manhwa Reader ${BuildConfig.VERSION_NAME}")
+                .putExtra(Intent.EXTRA_SUBJECT, "Relatório de falha · Komi ${BuildConfig.VERSION_NAME}")
                 .putExtra(Intent.EXTRA_TEXT, r.text),
             "Enviar relatório",
         ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

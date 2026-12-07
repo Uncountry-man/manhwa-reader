@@ -70,7 +70,7 @@ object Backup {
         val (format, snap, settings) = if (text.startsWith("{")) {
             val f = runCatching { json.decodeFromString(File.serializer(), text) }.getOrNull()
                 ?.takeIf { it.app == APP_ID } ?: error("Este arquivo não é um backup do app")
-            Triple("Manhwa Reader", f.library, f.settings)
+            Triple("Komi", f.library, f.settings)
         } else {
             val m = runCatching { ProtoBuf.decodeFromByteArray(MihonBackup.serializer(), bytes) }.getOrNull()
                 ?.takeIf { it.backupManga.isNotEmpty() || it.backupCategories.isNotEmpty() }

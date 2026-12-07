@@ -19,7 +19,7 @@ cp app/build/outputs/apk/release/app-release.apk "$APK"
 cp "$APK" ManhwaReader.apk
 
 # 3) cria o repositório na primeira vez e publica a release com o APK
-gh repo view "$REPO" >/dev/null 2>&1 || gh repo create "$REPO" --public --description "Manhwa Reader (RunGo Studios) - releases"
+gh repo view "$REPO" >/dev/null 2>&1 || gh repo create "$REPO" --public --description "Komi (RunGo Studios) - releases"
 gh release create "v$VER" "$APK" ManhwaReader.apk --repo "$REPO" --title "v$VER" --notes "${NOTES:-Versão $VER}"
 rm -f "$APK" ManhwaReader.apk
 echo "Publicado: https://github.com/$REPO/releases/tag/v$VER"

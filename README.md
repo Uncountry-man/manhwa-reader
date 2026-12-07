@@ -1,4 +1,4 @@
-# Manhwa Reader (RunGo Studios)
+# Komi (RunGo Studios)
 
 **Baixar o app:** https://uncountry-man.github.io/manhwa-reader/
 
