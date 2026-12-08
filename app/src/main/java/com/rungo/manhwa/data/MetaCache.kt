@@ -65,9 +65,14 @@ object MetaCache {
     fun init(context: Context) {
         dir = File(context.cacheDir, "meta").apply { mkdirs() }
         countsFile = File(dir, "_counts.json")
-        runCatching {
-            if (countsFile.exists()) counts.putAll(json.decodeFromString<Map<String, Count>>(countsFile.readText()))
-        }
+        // em segundo plano: não atrasa a abertura do app (o mapa é concorrente)
+        Thread({
+            runCatching {
+                if (countsFile.exists()) {
+                    json.decodeFromString<Map<String, Count>>(countsFile.readText()).forEach { (k, v) -> counts.putIfAbsent(k, v) }
+                }
+            }
+        }, "meta-init").start()
     }
 
     // ---------- detalhes + capítulos ----------

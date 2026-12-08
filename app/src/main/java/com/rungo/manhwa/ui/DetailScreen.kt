@@ -97,6 +97,9 @@ object ChapterCache {
             ?.let { com.rungo.manhwa.data.MetaCache.toChapters(it) }
             ?.takeIf { it.isNotEmpty() }?.also { map[key] = it }
         ?: emptyList()
+
+    /** Igual a [get], mas lê o disco em segundo plano (para chamar da interface). */
+    suspend fun load(key: String): List<SChapter> = map[key] ?: withContext(Dispatchers.IO) { get(key) }
 }
 
 private val detailScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
@@ -110,38 +113,59 @@ class DetailState(var manga: MangaRef) {
     var loaded = false
     private var fromCache = false
 
-    /** Mostra na hora o que está no cache; a rede só é consultada se estiver velho (ou se pedirem). */
-    private fun restoreFromCache(): Boolean {
-        val e = com.rungo.manhwa.data.MetaCache.get(manga.key)
-            ?: App.instance.downloads.entry(manga.key)
-            ?: App.instance.downloads.chaptersOf(manga.key).takeIf { it.isNotEmpty() }?.let { dl ->
-                // só capítulos baixados (sem detalhes): monta o mínimo para abrir offline
-                chapters = dl
-                ChapterCache.map[manga.key] = dl
-                fromCache = true
-                return false
-            }
-            ?: return false
-        if (e.hasDetails && details == null) details = com.rungo.manhwa.data.MetaCache.toManga(e)
-        if (chapters.isEmpty() && e.chapters.isNotEmpty()) {
-            chapters = com.rungo.manhwa.data.MetaCache.toChapters(e)
-            ChapterCache.map[manga.key] = chapters
+    private class Cached(val details: SManga?, val chapters: List<SChapter>, val complete: Boolean, val fresh: Boolean)
+
+    /**
+     * Lê o cache (disco + JSON de centenas de capítulos) em segundo plano: antes isso rodava na
+     * thread principal bem no meio da animação de abrir a obra.
+     */
+    private suspend fun readCache(): Cached? = withContext(Dispatchers.IO) {
+        val key = manga.key
+        val e = com.rungo.manhwa.data.MetaCache.get(key) ?: App.instance.downloads.entry(key)
+        if (e == null) {
+            // só capítulos baixados (sem detalhes): o mínimo para abrir offline
+            val dl = App.instance.downloads.chaptersOf(key)
+            return@withContext if (dl.isEmpty()) null else Cached(null, dl, complete = false, fresh = false)
         }
-        fromCache = true
-        return e.hasDetails && e.chapters.isNotEmpty()
+        Cached(
+            details = if (e.hasDetails) com.rungo.manhwa.data.MetaCache.toManga(e) else null,
+            chapters = com.rungo.manhwa.data.MetaCache.toChapters(e),
+            complete = e.hasDetails && e.chapters.isNotEmpty(),
+            fresh = System.currentTimeMillis() - e.savedAt < com.rungo.manhwa.data.MetaCache.FRESH_MS,
+        )
     }
 
+    private var restoring = false
+
     fun load(force: Boolean = false) {
-        val src = source
         if (!loaded && !fromCache) {
-            val complete = restoreFromCache()
-            // dados completos e recentes: nem vai na rede
-            if (!force && complete && com.rungo.manhwa.data.MetaCache.isFresh(manga.key)) {
-                loaded = true
-                return
+            if (restoring) return
+            restoring = true
+            detailScope.launch {
+                val c = runCatching { readCache() }.getOrNull()
+                restoring = false
+                fromCache = true
+                if (c != null) {
+                    if (c.details != null && details == null) details = c.details
+                    if (chapters.isEmpty() && c.chapters.isNotEmpty()) {
+                        chapters = c.chapters
+                        ChapterCache.map[manga.key] = c.chapters
+                    }
+                    // dados completos e recentes: nem vai na rede
+                    if (!force && c.complete && c.fresh) {
+                        loaded = true
+                        return@launch
+                    }
+                }
+                fetch(force)
             }
+            return
         }
-        if (src == null) return
+        fetch(force)
+    }
+
+    private fun fetch(force: Boolean) {
+        val src = source ?: return
         if (loading || (loaded && !force)) return
         loading = true
         error = null
@@ -292,22 +316,45 @@ fun DetailScreen(state: DetailState, coverKey: String? = null) {
         },
     ) { pad ->
       Box(Modifier.fillMaxSize()) {
+        // Capa de fundo FIXA: não rola com a lista. O conteúdo (degradê + fundo sólido) desliza por cima dela.
+        val headerPx = with(LocalDensity.current) { HEADER_HEIGHT.toPx() }
+        val backdrop: @Composable (androidx.compose.foundation.lazy.LazyListState) -> Unit = { st ->
+            Box(Modifier.fillMaxWidth().height(HEADER_HEIGHT)) {
+                Thumb(
+                    cover,
+                    src,
+                    Modifier.sharedCover(coverKey ?: coverKey("detail", state.manga)).fillMaxSize(),
+                    maxWidth = 1000,
+                )
+                // escurece o topo (ícones da status bar legíveis)
+                Box(
+                    Modifier.fillMaxSize().background(
+                        Brush.verticalGradient(0.0f to Color(0x80000000), 0.3f to Color.Transparent),
+                    ),
+                )
+            }
+            // fundo sólido que acompanha o fim do cabeçalho e cobre a capa conforme o conteúdo sobe
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        translationY = if (st.firstVisibleItemIndex > 0) 0f
+                        else (headerPx - st.firstVisibleItemScrollOffset - 1f).coerceAtLeast(0f)
+                    }
+                    .background(bg),
+            )
+        }
         // Itens de informações (capa, categorias, ações, sinopse) e da lista de capítulos:
         // no celular ficam numa lista só; no tablet largo, em dois painéis lado a lado.
         val infoItems: androidx.compose.foundation.lazy.LazyListScope.() -> Unit = {
             // Capa grande com degradê, botões por cima e título embaixo
             item(key = "header") {
+                // a capa em si fica fixa atrás da lista (Backdrop); aqui só o degradê, que rola por cima dela
                 Box(Modifier.fillMaxWidth().height(HEADER_HEIGHT)) {
-                    Thumb(
-                        cover,
-                        src,
-                        Modifier.sharedCover(coverKey ?: coverKey("detail", state.manga)).fillMaxSize(),
-                        maxWidth = 1000,
-                    )
                     Box(
                         Modifier.fillMaxSize().background(
                             Brush.verticalGradient(
-                                0.0f to Color(0x80000000),
+                                0.0f to Color.Transparent,
                                 0.3f to Color.Transparent,
                                 0.7f to bg.copy(alpha = 0.65f),
                                 1.0f to bg,
@@ -609,6 +656,7 @@ fun DetailScreen(state: DetailState, coverKey: String? = null) {
             }
         }
         if (!twoPane) {
+            backdrop(listState)
             LazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxSize(),
@@ -621,6 +669,7 @@ fun DetailScreen(state: DetailState, coverKey: String? = null) {
         } else {
             Row(Modifier.fillMaxSize()) {
                 Box(Modifier.width(DETAIL_PANE_WIDTH).fillMaxHeight()) {
+                    backdrop(infoState)
                     LazyColumn(
                         state = infoState,
                         modifier = Modifier.fillMaxSize(),

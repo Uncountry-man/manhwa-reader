@@ -20,6 +20,10 @@ sealed class Screen {
     class GlobalSearch(val query: String) : Screen() {
         val state = GlobalSearchState(query)
     }
+    /** Busca: campo + grade de categorias. */
+    class Search : Screen()
+    /** Feed de um gênero (aberto pelas categorias da busca). */
+    class Genre(val genre: com.rungo.manhwa.ui.Genre) : Screen()
     /** [coverKey]: chave do elemento compartilhado da capa (animação capa da grade → capa do Detalhe). */
     class Detail(val manga: MangaRef, val coverKey: String? = null) : Screen() {
         val state = DetailState(manga)

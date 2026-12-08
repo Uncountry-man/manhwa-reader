@@ -359,9 +359,9 @@ class ReelsState private constructor() {
         val src = item.source
         val m = item.manga
         checkCover(item, m.thumbnailUrl)
-        var chapters = ChapterCache.get(m.key)
-        val cached = MetaCache.get(m.key)
-        if (cached?.hasDetails == true) item.details = MetaCache.toManga(cached)
+        var chapters = ChapterCache.load(m.key)
+        val cached = withContext(Dispatchers.IO) { MetaCache.get(m.key) }
+        if (cached?.hasDetails == true) item.details = withContext(Dispatchers.Default) { MetaCache.toManga(cached) }
         if (chapters.isEmpty()) {
             val sm = SManga.create().apply {
                 url = m.url

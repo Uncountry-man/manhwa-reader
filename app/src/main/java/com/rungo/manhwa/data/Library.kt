@@ -1,5 +1,6 @@
 package com.rungo.manhwa.data
 
+import kotlinx.coroutines.launch
 import android.content.Context
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -282,8 +283,31 @@ class Library(context: Context, private val json: Json) {
     private fun <T> load(key: String, s: kotlinx.serialization.KSerializer<T>): T? =
         prefs.getString(key, null)?.let { runCatching { json.decodeFromString(s, it) }.getOrNull() }
 
+    // Gravação em segundo plano e agrupada: converter o histórico inteiro para JSON a cada capítulo
+    // marcado como lido travava a rolagem do leitor. Os valores são imutáveis, então é seguro.
+    private val pending = java.util.concurrent.ConcurrentHashMap<String, () -> String>()
+    private val saveScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Default)
+    @Volatile private var saveJob: kotlinx.coroutines.Job? = null
+
     private fun <T> save(key: String, s: kotlinx.serialization.KSerializer<T>, value: T) {
-        prefs.edit().putString(key, json.encodeToString(s, value)).apply()
+        pending[key] = { json.encodeToString(s, value) }
+        if (saveJob?.isActive != true) {
+            saveJob = saveScope.launch {
+                kotlinx.coroutines.delay(400)
+                flush()
+            }
+        }
+    }
+
+    /** Grava já o que estiver pendente (o app foi para o fundo). */
+    fun flush() {
+        if (pending.isEmpty()) return
+        val e = prefs.edit()
+        for (k in pending.keys.toList()) {
+            val f = pending.remove(k) ?: continue
+            e.putString(k, f())
+        }
+        e.apply()
     }
 
     private companion object {

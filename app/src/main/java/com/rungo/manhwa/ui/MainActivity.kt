@@ -214,6 +214,8 @@ private fun NavHost(nav: Navigator, holder: SaveableStateHolder) {
                             is Screen.Home -> HomeScreen()
                             is Screen.Browse -> BrowseScreen(screen.state)
                             is Screen.GlobalSearch -> GlobalSearchScreen(screen.state)
+                            is Screen.Search -> SearchScreen()
+                            is Screen.Genre -> GenreScreen(screen.genre)
                             is Screen.Detail -> DetailScreen(screen.state, screen.coverKey)
                             is Screen.Migrate -> MigrateScreen(screen.state)
                             is Screen.Reader -> ReaderTheme { ReaderScreen(screen.manga, screen.chapterUrl) }

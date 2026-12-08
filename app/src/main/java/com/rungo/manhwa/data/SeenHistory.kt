@@ -89,7 +89,8 @@ object SeenHistory {
     private const val COVER_DISTANCE = 7
 
     /** Impressão digital da capa (dHash 64 bits): capas iguais em tamanhos/qualidades diferentes dão quase o mesmo número. */
-    fun coverHash(bmp: android.graphics.Bitmap): Long? = runCatching {
+    fun coverHash(bmp0: android.graphics.Bitmap): Long? = runCatching {
+        val bmp = if (bmp0.config == android.graphics.Bitmap.Config.HARDWARE) bmp0.copy(android.graphics.Bitmap.Config.ARGB_8888, false) else bmp0
         val small = android.graphics.Bitmap.createScaledBitmap(bmp, 9, 8, true)
         var h = 0L
         for (y in 0 until 8) for (x in 0 until 8) {

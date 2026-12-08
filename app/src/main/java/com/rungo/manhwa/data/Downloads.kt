@@ -97,8 +97,11 @@ class Downloads(private val context: Context, private val json: Json) {
 
     fun init() {
         scope.launch {
-            scan()
-            runCatching { if (queueFile.exists()) _queue.value = json.decodeFromString(taskSerializer, queueFile.readText()) }
+            val q = withContext(Dispatchers.IO) {
+                scan()
+                runCatching { if (queueFile.exists()) json.decodeFromString(taskSerializer, queueFile.readText()) else null }.getOrNull()
+            }
+            if (q != null) _queue.value = q
             _queue.value.forEach { setStatus(it, Status.Queued) }
             if (_queue.value.isNotEmpty()) startWorker()
         }

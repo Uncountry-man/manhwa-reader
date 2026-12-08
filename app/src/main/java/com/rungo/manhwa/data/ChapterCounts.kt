@@ -1,6 +1,7 @@
 package com.rungo.manhwa.data
 
-import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.mutableStateOf
 import eu.kanade.tachiyomi.source.CatalogueSource
 import eu.kanade.tachiyomi.source.model.SManga
 import kotlinx.coroutines.Dispatchers
@@ -17,15 +18,20 @@ import kotlinx.coroutines.withTimeoutOrNull
  * para o cache, então abrir o mangá depois já mostra os capítulos sem esperar.
  */
 object ChapterCounts {
-    private val counts = mutableStateMapOf<String, Int>()
+    // Um estado por obra (e não um mapa observável único): quando chega a contagem de UMA obra,
+    // só a capa dela é redesenhada. Com o mapa único, cada resposta redesenhava todas as capas.
+    private val counts = java.util.concurrent.ConcurrentHashMap<String, MutableState<Int?>>()
     private val checked = HashSet<String>() // já conferidos nesta sessão (ou falharam)
     /** Mangás cuja contagem está sendo buscada sem valor para mostrar: a badge mostra um indicador. */
-    private val loading = mutableStateMapOf<String, Boolean>()
+    private val loading = java.util.concurrent.ConcurrentHashMap<String, MutableState<Boolean>>()
 
-    fun isLoading(manga: MangaRef): Boolean = loading[manga.key] == true
+    private fun countState(key: String) = counts.getOrPut(key) { mutableStateOf(null) }
+    private fun loadingState(key: String) = loading.getOrPut(key) { mutableStateOf(false) }
+
+    fun isLoading(manga: MangaRef): Boolean = loadingState(manga.key).value
     private val gate = Semaphore(3)
 
-    fun get(manga: MangaRef): Int? = counts[manga.key] ?: MetaCache.count(manga.key)
+    fun get(manga: MangaRef): Int? = countState(manga.key).value ?: MetaCache.count(manga.key)
 
     /** Marca como velhas (ex.: puxar para atualizar a Biblioteca): o número continua na tela até chegar o novo. */
     fun invalidate(keys: Collection<String>) {
@@ -36,14 +42,14 @@ object ChapterCounts {
     suspend fun load(manga: MangaRef, source: CatalogueSource?) {
         val key = manga.key
         if (source == null) return
-        MetaCache.count(key)?.let { if (counts[key] != it) counts[key] = it }
+        MetaCache.count(key)?.let { val st = countState(key); if (st.value != it) st.value = it }
         if (synchronized(checked) { key in checked }) return
         if (MetaCache.countIsFresh(key)) {
             synchronized(checked) { checked += key }
             return
         }
         val showSpinner = get(manga) == null
-        if (showSpinner) loading[key] = true
+        if (showSpinner) loadingState(key).value = true
         try { gate.withPermit {
             if (synchronized(checked) { !checked.add(key) }) return
             val list = withTimeoutOrNull(20_000) {
@@ -62,11 +68,11 @@ object ChapterCounts {
                 }.getOrNull()
             }
             if (list != null) {
-                counts[key] = list.size
+                countState(key).value = list.size
                 withContext(Dispatchers.IO) { MetaCache.put(key, null, list, manga.title, manga.url) }
             }
         } } finally {
-            loading.remove(key)
+            loading[key]?.value = false
         }
     }
 }

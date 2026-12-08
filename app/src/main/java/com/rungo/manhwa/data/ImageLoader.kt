@@ -60,7 +60,7 @@ class ImageLoader(context: Context, private val network: NetworkHelper) {
                         }
                     }
                 }
-                decodeSampled(file, maxWidth)?.asImageBitmap()?.also { memory.put(url, it) }
+                decodeSampled(file, maxWidth)?.let { toGpu(it) }?.asImageBitmap()?.also { memory.put(url, it) }
             }.getOrNull()
         }
     }
@@ -348,6 +348,9 @@ class ImageLoader(context: Context, private val network: NetworkHelper) {
         full.recycle()
         return out
     }
+
+    private fun toGpu(b: Bitmap): Bitmap =
+        runCatching { b.copy(Bitmap.Config.HARDWARE, false) }.getOrNull()?.also { if (it !== b) b.recycle() } ?: b
 
     private fun decodeSampled(file: File, maxWidth: Int): Bitmap? {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }

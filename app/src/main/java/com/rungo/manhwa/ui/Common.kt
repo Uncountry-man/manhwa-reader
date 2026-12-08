@@ -32,6 +32,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -149,9 +150,28 @@ fun CapsLoadingPill(modifier: Modifier = Modifier) {
             .padding(horizontal = 8.dp, vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        LoadingIndicator(Modifier.size(18.dp), color = MaterialTheme.colorScheme.onPrimaryContainer)
-        Spacer(Modifier.size(4.dp))
+        PulseDots(MaterialTheme.colorScheme.onPrimaryContainer)
+        Spacer(Modifier.size(5.dp))
         Text("caps", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimaryContainer)
+    }
+}
+
+/** Três pontos pulsando: a animação mexe só no desenho (sem recompor nem medir de novo). */
+@Composable
+private fun PulseDots(color: Color) {
+    val t = androidx.compose.animation.core.rememberInfiniteTransition("dots")
+    val phase by t.animateFloat(
+        0f, 1f,
+        androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(900, easing = androidx.compose.animation.core.LinearEasing)),
+        label = "phase",
+    )
+    androidx.compose.foundation.Canvas(Modifier.size(width = 18.dp, height = 18.dp)) {
+        val r = size.height * 0.13f
+        for (i in 0 until 3) {
+            val p = ((phase - i * 0.18f) % 1f + 1f) % 1f
+            val a = 0.3f + 0.7f * (1f - kotlin.math.abs(p * 2f - 1f))
+            drawCircle(color.copy(alpha = a), r, androidx.compose.ui.geometry.Offset(size.width * (0.2f + 0.3f * i), size.height / 2))
+        }
     }
 }
 

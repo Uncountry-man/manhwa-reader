@@ -211,7 +211,8 @@ fun ReaderScreen(manga: MangaRef, startChapterUrl: String) {
     }
 
     var chaptersError by remember { mutableStateOf<Throwable?>(null) }
-    val chapters by produceState(ChapterCache.get(manga.key), manga.key, reloadKey) {
+    val chapters by produceState(ChapterCache.map[manga.key] ?: emptyList(), manga.key, reloadKey) {
+        if (value.isEmpty()) value = ChapterCache.load(manga.key)
         // cache vazio ou velho demais (não tem o capítulo pedido): busca na fonte
         if (value.isEmpty() || value.none { it.url == chapterUrl }) {
             chaptersError = null

@@ -56,6 +56,14 @@ class App : Application() {
         Injekt.addSingleton<NetworkHelper>(network)
         Injekt.addSingletonFactory<JavaScriptEngine> { JavaScriptEngine(this) }
 
+        Thread({
+            runCatching {
+                val p = android.text.TextPaint().apply { textSize = 40f }
+                for (s in listOf("한국어 웹툰", "日本語のマンガ", "中文漫画", "ภาษาไทย", "Tiếng Việt", "Русский", "العربية", "😀")) {
+                    android.text.StaticLayout.Builder.obtain(s, 0, s.length, p, 1000).build()
+                }
+            }
+        }, "font-warmup").apply { priority = Thread.MIN_PRIORITY }.start()
         settings = Settings(this)
         library = Library(this, json)
         images = ImageLoader(this, network)
@@ -83,6 +91,7 @@ class App : Application() {
             kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
                 runCatching { com.rungo.manhwa.data.MetaCache.flushAndTrim(); images.trimCoverCache() }
                 com.rungo.manhwa.data.SeenHistory.flush()
+                runCatching { library.flush() }
             }
         }
     }

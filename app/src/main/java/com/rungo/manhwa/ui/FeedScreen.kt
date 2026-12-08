@@ -120,6 +120,8 @@ val GENRES = listOf(
     Genre("supernatural", "Sobrenatural", "Supernatural", setOf("supernatural", "sobrenatural")),
     Genre("mystery", "Mistério", "Mystery", setOf("mystery", "misterio")),
     Genre("scifi", "Ficção científica", "Sci-fi", setOf("sci-fi", "sci fi", "scifi", "science fiction", "ficcao cientifica", "ciencia ficcion")),
+    // só aparece na busca com o conteúdo +18 ligado
+    Genre("adult", "Adultos", "Adult", setOf("adult", "adulto", "adultos", "+18", "18+", "smut", "hentai", "mature", "maduro", "erotico", "erotica", "conteudo adulto")),
 )
 
 private fun norm(s: String): String =
@@ -328,10 +330,7 @@ fun FeedTab(onOpenSources: () -> Unit) {
     val nsfw by App.instance.settings.allowNsfw.collectAsState()
     val available by mgr.available.collectAsState()
     val hasSources = remember(installed, langs, nsfw, available) { mgr.visibleSources(installed, langs, nsfw).isNotEmpty() }
-    var genreId by rememberSaveable { mutableStateOf("popular") }
-    var query by rememberSaveable { mutableStateOf("") }
-    val genre = GENRES.first { it.id == genreId }
-    val state = remember(genreId, nsfw) { FeedState.of(genre, nsfw) }
+    val state = remember(nsfw) { FeedState.of(GENRES.first(), nsfw) }
 
     // "Continuar lendo": obras do histórico com capítulo em andamento e fonte instalada
     val history by App.instance.library.history.collectAsState()
@@ -349,47 +348,26 @@ fun FeedTab(onOpenSources: () -> Unit) {
         return
     }
 
-    fun search() {
-        if (query.isNotBlank()) nav.push(Screen.GlobalSearch(query.trim()))
-    }
-    PillSearchField(
-        value = query,
-        onValueChange = { query = it },
-        placeholder = "Buscar manhwa",
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-        trailing = {
-            FilledIconButton(onClick = { search() }, modifier = Modifier.padding(end = 4.dp)) {
-                Icon(Icons.AutoMirrored.Filled.ArrowForward, "Buscar")
-            }
-        },
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-        keyboardActions = KeyboardActions(onSearch = { search() }),
-    )
-    LazyRow(
-        contentPadding = PaddingValues(horizontal = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        items(GENRES, key = { it.id }) { g ->
-            val sel = g.id == genreId
-            FilterChip(
-                selected = sel,
-                onClick = {
-                    if (!sel) haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                    genreId = g.id
-                },
-                label = { Text(g.label(pt)) },
-                leadingIcon = if (sel) {
-                    { Icon(Icons.Default.Check, null, Modifier.size(FilterChipDefaults.IconSize)) }
-                } else {
-                    null
-                },
-                shape = CircleShape,
-            )
-        }
-    }
+    LaunchedEffect(Unit) { kotlinx.coroutines.delay(1500); GenreArt.preload() }
+    // a barra só abre a tela de busca (com as categorias); a digitação acontece lá
+    SearchLauncher(onClick = { nav.push(Screen.Search()) }, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+    FeedGrid(state, continueItems, pt)
+}
 
+/** Grade infinita de um [FeedState] (Início e tela de gênero), com puxar para atualizar. */
+@Composable
+fun FeedGrid(
+    state: FeedState,
+    continueItems: List<Pair<MangaRef, ReadState>> = emptyList(),
+    pt: Boolean = true,
+    topPadding: androidx.compose.ui.unit.Dp = 6.dp,
+) {
+    val nav = LocalNav.current
+    val haptic = LocalHapticFeedback.current
+    val mgr = App.instance.extensions
+    val genre = state.genre
     // primeira carga (ou nova tentativa quando as fontes ficarem prontas)
-    LaunchedEffect(state, hasSources) {
+    LaunchedEffect(state) {
         if (state.items.isEmpty() && !state.loading) {
             if (state.exhausted) state.reset() else state.loadMore()
         }
@@ -447,7 +425,7 @@ fun FeedTab(onOpenSources: () -> Unit) {
         LazyVerticalGrid(
             state = state.grid,
             columns = GridCells.Fixed(cols),
-            contentPadding = PaddingValues(start = 8.dp, end = 8.dp, top = 6.dp, bottom = 16.dp),
+            contentPadding = PaddingValues(start = 8.dp, end = 8.dp, top = topPadding, bottom = 16.dp),
             modifier = Modifier.fillMaxSize(),
         ) {
             if (continueItems.isNotEmpty()) {
@@ -459,6 +437,7 @@ fun FeedTab(onOpenSources: () -> Unit) {
                 state.items,
                 key = { _, m -> m.key },
                 span = { i, _ -> GridItemSpan(if (isFeatured(i)) maxLineSpan else 1) },
+                contentType = { i, _ -> if (isFeatured(i)) "featured" else "card" },
             ) { i, m ->
                 val src = mgr.sourceById(m.sourceId)
                 LaunchedEffect(m.key) {
