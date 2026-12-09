@@ -108,8 +108,29 @@ class Vip(private val context: Context) {
     private val _license = MutableStateFlow(load())
     val license: StateFlow<License?> = _license.asStateFlow()
 
+    /**
+     * Lançamento: Ultra liberado para todo mundo enquanto o VIP não estiver valendo.
+     * Controlado por `docs/vip.json` no site (`"ultraForAll": true/false`), lido a cada
+     * abertura do app; sem internet vale o último valor lido (padrão: liberado).
+     */
+    private val _promo = MutableStateFlow(prefs.getBoolean("ultraForAll", true))
+    val promo: StateFlow<Boolean> = _promo.asStateFlow()
+
+    /** Busca o interruptor no site. Chamar fora da thread principal. */
+    fun syncPromo(client: okhttp3.OkHttpClient) {
+        runCatching {
+            val req = okhttp3.Request.Builder().url(PROMO_URL).cacheControl(okhttp3.CacheControl.FORCE_NETWORK).build()
+            client.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) return
+                val on = org.json.JSONObject(resp.body.string()).optBoolean("ultraForAll", true)
+                prefs.edit().putBoolean("ultraForAll", on).apply()
+                _promo.value = on
+            }
+        }
+    }
+
     /** Nível atual: 0 = grátis, 1 = Plus, 2 = Pro, 3 = Ultra. */
-    val level: Int get() = refresh()?.tier?.level ?: 0
+    val level: Int get() = if (_promo.value) VipTier.ULTRA.level else refresh()?.tier?.level ?: 0
 
     fun has(minLevel: Int) = level >= minLevel
 
@@ -216,6 +237,7 @@ class Vip(private val context: Context) {
 
     companion object {
         private const val DAY = 86_400_000L
+        private const val PROMO_URL = "https://uncountry-man.github.io/manhwa-reader/vip.json"
         /** 01/01/2026 00:00 em Brasília (UTC-3). */
         private const val EPOCH = 1_767_236_400_000L
 

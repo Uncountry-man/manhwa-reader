@@ -165,7 +165,29 @@ fun VipScreen() {
             )
         }
 
-        license?.let { l ->
+        val promo by vip.promo.collectAsState()
+        if (promo) {
+            Column(
+                Modifier
+                    .padding(horizontal = 16.dp, vertical = 20.dp)
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(28.dp))
+                    .background(MaterialTheme.colorScheme.tertiaryContainer)
+                    .padding(20.dp),
+            ) {
+                Text(
+                    "Presente de lançamento 🎁",
+                    style = MaterialTheme.typography.titleLargeEmphasized,
+                    color = MaterialTheme.colorScheme.onTertiaryContainer,
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    "Por enquanto, tudo do Komi Ultra está liberado para todo mundo, de graça. Quando o VIP começar a valer, os planos abaixo passam a ser pagos e você recebe um aviso.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onTertiaryContainer,
+                )
+            }
+        } else license?.let { l ->
             Row(
                 Modifier
                     .padding(horizontal = 16.dp, vertical = 20.dp)
@@ -218,7 +240,7 @@ fun VipScreen() {
             }
             Spacer(Modifier.height(16.dp))
             val price = VipStore.formatBrl(chosen.priceCents(yearly == 1)) + if (yearly == 1) "/ano" else "/mês"
-            Button(
+            if (!promo) Button(
                 onClick = {
                     haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                     checkout = vip.newOrder(chosen, yearly == 1)
@@ -596,6 +618,7 @@ data class VipNeed(val minLevel: Int, val title: String, val text: String)
 @Composable
 fun VipBanner(onClick: () -> Unit) {
     val license by App.instance.vip.license.collectAsState()
+    val promo by App.instance.vip.promo.collectAsState()
     Row(
         Modifier
             .padding(horizontal = 16.dp, vertical = 8.dp)
@@ -614,12 +637,17 @@ fun VipBanner(onClick: () -> Unit) {
         Column(Modifier.weight(1f)) {
             val l = license
             Text(
-                if (l != null) "Komi ${l.tier.label}" else "Komi VIP",
+                when {
+                    promo -> "Komi Ultra liberado"
+                    l != null -> "Komi ${l.tier.label}"
+                    else -> "Komi VIP"
+                },
                 style = MaterialTheme.typography.titleLargeEmphasized,
                 color = MaterialTheme.colorScheme.onPrimaryContainer,
             )
             Text(
                 when {
+                    promo -> "Presente de lançamento: tudo do Ultra grátis por tempo limitado"
                     l == null -> "Paletas, downloads ilimitados, ícones e mais. A partir de ${VipStore.formatBrl(VipTier.PLUS.monthlyCents)}/mês"
                     l.expiresAt == null -> "Vitalício · obrigado pelo apoio!"
                     else -> "Ativo até ${formatDate(l.expiresAt)} · ver planos"
@@ -638,6 +666,29 @@ fun AppIconPicker(locked: Boolean, onLocked: () -> Unit, modifier: Modifier = Mo
     val haptic = LocalHapticFeedback.current
     val settings = App.instance.settings
     val current by settings.appIcon.collectAsState()
+    // trocar o alias do launcher fecha o app (é o Android): avisa antes
+    var pending by remember { mutableStateOf<AppIconChoice?>(null) }
+    pending?.let { c ->
+        AlertDialog(
+            onDismissRequest = { pending = null },
+            icon = {
+                Box(Modifier.size(64.dp).clip(CircleShape).background(Color(c.bgColor)), contentAlignment = Alignment.Center) {
+                    Image(painterResource(c.fg), null, Modifier.size(84.dp))
+                }
+            },
+            title = { Text("Usar o ícone ${c.label}?") },
+            text = { Text("O Komi vai fechar para o Android trocar o ícone. É só abrir de novo pela tela inicial.") },
+            confirmButton = {
+                Button(onClick = {
+                    pending = null
+                    haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                    settings.setAppIconPref(c.id)
+                    AppIconChoice.apply(ctx, c)
+                }) { Text("Trocar") }
+            },
+            dismissButton = { TextButton(onClick = { pending = null }) { Text("Cancelar") } },
+        )
+    }
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         AppIconChoice.entries.forEach { c ->
             val selected = c.id == current
@@ -652,9 +703,7 @@ fun AppIconPicker(locked: Boolean, onLocked: () -> Unit, modifier: Modifier = Mo
                             return@clickable
                         }
                         haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                        settings.setAppIconPref(c.id)
-                        AppIconChoice.apply(ctx, c)
-                        Toast.makeText(ctx, "O ícone muda na tela inicial em alguns segundos", Toast.LENGTH_SHORT).show()
+                        pending = c
                     }
                     .padding(vertical = 6.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -694,7 +743,8 @@ fun AppIconPicker(locked: Boolean, onLocked: () -> Unit, modifier: Modifier = Mo
 @Composable
 fun vipLevel(): Int {
     val l by App.instance.vip.license.collectAsState()
-    return l?.tier?.level ?: 0
+    val promo by App.instance.vip.promo.collectAsState()
+    return if (promo) VipTier.ULTRA.level else l?.tier?.level ?: 0
 }
 
 /** Atalho usado nas telas: limites atuais. */

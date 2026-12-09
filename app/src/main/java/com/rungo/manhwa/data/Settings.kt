@@ -259,7 +259,8 @@ class Settings(context: Context) {
     val appIcon: StateFlow<String> = _appIcon.asStateFlow()
 
     fun setAppIconPref(v: String) {
-        prefs.edit().putString("appIcon", v).apply()
+        // commit (síncrono): trocar o alias do launcher pode encerrar o app logo em seguida
+        prefs.edit().putString("appIcon", v).commit()
         _appIcon.value = v
     }
 

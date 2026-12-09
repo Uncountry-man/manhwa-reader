@@ -115,8 +115,7 @@ private fun scheme(dark: Boolean): ColorScheme {
     val settings = App.instance.settings
     val id by settings.palette.collectAsState()
     val amoled by settings.amoled.collectAsState()
-    val license by App.instance.vip.license.collectAsState()
-    val level = license?.tier?.level ?: 0
+    val level = vipLevel()
     // paleta paga sem plano ativo (ex.: venceu): volta para a padrão
     val usable = if (paletteAllowed(id, level)) id else PALETTE_DYNAMIC
     val base = paletteScheme(usable, dark)

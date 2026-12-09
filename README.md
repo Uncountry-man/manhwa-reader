@@ -83,6 +83,11 @@ Três planos pagos por Pix, sem servidor. Ler, buscar, fontes e Feed continuam g
 
 Preços e limites ficam em `VipTier` e `VipLimits`.
 
+**Lançamento: Ultra liberado para todos.** Enquanto `docs/vip.json` tiver `"ultraForAll": true`,
+todo mundo tem o Ultra de graça e a tela de planos esconde o botão de comprar. Para o VIP
+começar a valer, troque para `false` e faça push: cada app lê o arquivo ao abrir
+(sem internet, vale o último valor lido) e volta ao grátis, com o ícone padrão restaurado.
+
 **Como vender um plano**
 1. No app, o usuário escolhe o plano e paga o Pix gerado (QR ou copia e cola, com o
    identificador `KOMI` + código do pedido).

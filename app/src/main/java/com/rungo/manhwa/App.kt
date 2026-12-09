@@ -68,10 +68,11 @@ class App : Application() {
         }, "font-warmup").apply { priority = Thread.MIN_PRIORITY }.start()
         settings = Settings(this)
         vip = com.rungo.manhwa.data.Vip(this)
-        // plano venceu: volta o que era só do VIP (paleta e AMOLED só no uso; o ícone já aqui)
-        if (!vip.has(com.rungo.manhwa.data.VipLimits.APP_ICONS) && settings.appIcon.value != com.rungo.manhwa.data.AppIconChoice.DEFAULT.id) {
-            settings.setAppIconPref(com.rungo.manhwa.data.AppIconChoice.DEFAULT.id)
-            runCatching { com.rungo.manhwa.data.AppIconChoice.apply(this, com.rungo.manhwa.data.AppIconChoice.DEFAULT) }
+        resetLapsedVipIcon()
+        // Ultra liberado para todos? (interruptor no site); se acabou, devolve o ícone padrão
+        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+            vip.syncPromo(network.client)
+            resetLapsedVipIcon()
         }
         library = Library(this, json)
         images = ImageLoader(this, network)
@@ -114,6 +115,14 @@ class App : Application() {
         com.rungo.manhwa.ui.ChapterCache.map.clear()
         com.rungo.manhwa.data.SeenHistory.clear()
         runCatching { network.client.cache?.evictAll() }
+    }
+
+    /** Plano venceu (ou acabou a liberação geral): volta o ícone padrão do app. */
+    private fun resetLapsedVipIcon() {
+        if (vip.has(com.rungo.manhwa.data.VipLimits.APP_ICONS)) return
+        if (settings.appIcon.value == com.rungo.manhwa.data.AppIconChoice.DEFAULT.id) return
+        settings.setAppIconPref(com.rungo.manhwa.data.AppIconChoice.DEFAULT.id)
+        runCatching { com.rungo.manhwa.data.AppIconChoice.apply(this, com.rungo.manhwa.data.AppIconChoice.DEFAULT) }
     }
 
     companion object {
