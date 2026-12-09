@@ -75,7 +75,7 @@ Requer JDK 17+ e Android SDK (platform 37.2).
 ./gradlew assembleRelease
 ```
 APK em `app/build/outputs/apk/release/app-release.apk`.
-Assinatura: `app/release.jks` (alias `manhwa`, senha `manhwa123`) — troque antes de publicar.
+Assinatura: `app/release.jks` com as senhas em `keystore.properties` (os dois ficam fora do git).
 
 ## Créditos
 Código de `source-api` e `network` adaptado do [Mihon](https://github.com/mihonapp/mihon) (Apache 2.0).
