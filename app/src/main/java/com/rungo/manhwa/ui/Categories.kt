@@ -74,6 +74,12 @@ fun CategoryPickerSheet(mangas: List<MangaRef>, onDismiss: () -> Unit) {
         }
     }
     var creating by remember { mutableStateOf(false) }
+    // limite de categorias do plano (Komi VIP)
+    var vipNeed by remember { mutableStateOf<VipNeed?>(null) }
+    vipNeed?.let { n -> VipRequiredDialog(n.minLevel, n.title, n.text, onDismiss = { vipNeed = null }) }
+    fun startCreating() {
+        if (VipCheck.canAddCategory()) creating = true else vipNeed = VipCheck.categoryNeed()
+    }
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet, containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 24.dp)) {
             Text(
@@ -104,7 +110,7 @@ fun CategoryPickerSheet(mangas: List<MangaRef>, onDismiss: () -> Unit) {
                         Text(c.name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                     }
                 }
-                TextButton(onClick = { creating = true }) {
+                TextButton(onClick = { startCreating() }) {
                     Icon(Icons.Default.Add, null, Modifier.size(ButtonDefaults.IconSize))
                     Spacer(Modifier.width(ButtonDefaults.IconSpacing))
                     Text("Nova categoria")
@@ -138,6 +144,12 @@ fun ManageCategoriesSheet(onDismiss: () -> Unit) {
     val mangaCats by lib.mangaCategories.collectAsState()
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var creating by remember { mutableStateOf(false) }
+    // limite de categorias do plano (Komi VIP)
+    var vipNeed by remember { mutableStateOf<VipNeed?>(null) }
+    vipNeed?.let { n -> VipRequiredDialog(n.minLevel, n.title, n.text, onDismiss = { vipNeed = null }) }
+    fun startCreating() {
+        if (VipCheck.canAddCategory()) creating = true else vipNeed = VipCheck.categoryNeed()
+    }
     var renaming by remember { mutableStateOf<Category?>(null) }
     var deleting by remember { mutableStateOf<Category?>(null) }
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet, containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
@@ -187,7 +199,7 @@ fun ManageCategoriesSheet(onDismiss: () -> Unit) {
                 }
             }
             Spacer(Modifier.size(16.dp))
-            OutlinedButton(onClick = { creating = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+            OutlinedButton(onClick = { startCreating() }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                 Icon(Icons.Default.Add, null, Modifier.size(ButtonDefaults.IconSize))
                 Spacer(Modifier.width(ButtonDefaults.IconSpacing))
                 Text("Nova categoria")

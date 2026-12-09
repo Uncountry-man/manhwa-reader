@@ -72,7 +72,7 @@ object SystemBars {
     var feedOnTop by mutableStateOf(false)
 }
 
-class MainActivity : ComponentActivity() {
+open class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -223,6 +223,7 @@ private fun NavHost(nav: Navigator, holder: SaveableStateHolder) {
                             is Screen.Extensions -> ExtensionsScreen()
                             is Screen.About -> AboutScreen()
                             is Screen.Downloads -> DownloadsScreen()
+                            is Screen.VipPlans -> VipScreen()
                         }
                     }
                 }

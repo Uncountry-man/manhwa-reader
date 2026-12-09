@@ -28,6 +28,8 @@ class App : Application() {
         private set
     lateinit var settings: Settings
         private set
+    lateinit var vip: com.rungo.manhwa.data.Vip
+        private set
     lateinit var autoInstaller: AutoInstaller
         private set
     lateinit var updater: com.rungo.manhwa.data.Updater
@@ -65,6 +67,12 @@ class App : Application() {
             }
         }, "font-warmup").apply { priority = Thread.MIN_PRIORITY }.start()
         settings = Settings(this)
+        vip = com.rungo.manhwa.data.Vip(this)
+        // plano venceu: volta o que era só do VIP (paleta e AMOLED só no uso; o ícone já aqui)
+        if (!vip.has(com.rungo.manhwa.data.VipLimits.APP_ICONS) && settings.appIcon.value != com.rungo.manhwa.data.AppIconChoice.DEFAULT.id) {
+            settings.setAppIconPref(com.rungo.manhwa.data.AppIconChoice.DEFAULT.id)
+            runCatching { com.rungo.manhwa.data.AppIconChoice.apply(this, com.rungo.manhwa.data.AppIconChoice.DEFAULT) }
+        }
         library = Library(this, json)
         images = ImageLoader(this, network)
         com.rungo.manhwa.data.MetaCache.init(this)

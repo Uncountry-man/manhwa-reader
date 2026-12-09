@@ -69,6 +69,32 @@ O carregamento fica em `com/rungo/manhwa/data/ExtensionManager.kt`.
 - Atualizações continuam pelo auto-update existente (`Settings.autoUpdate` → `updateAll()`).
 - Ordem de grandeza (índice de dez/2026, sem +18): pt ≈ 118 extensões, en ≈ 400.
 
+## Komi VIP (`data/Vip.kt`, `ui/VipScreen.kt`)
+Três planos pagos por Pix, sem servidor. Ler, buscar, fontes e Feed continuam grátis.
+
+| | Grátis | Plus | Pro | Ultra |
+|---|---|---|---|---|
+| Preço mensal / anual | – | R$ 3,90 / 39,00 | R$ 7,90 / 79,00 | R$ 14,90 / 149,00 |
+| Paletas de cores | Dinâmico + Roxo (+ a que já usava) | todas | todas | todas |
+| Capítulos baixados | 20 | 150 | ilimitado | ilimitado |
+| Categorias | 3 | 10 | ilimitado | ilimitado |
+| Migrar obra | – | – | ✓ | ✓ |
+| AMOLED e ícones do app | – | – | – | ✓ |
+
+Preços e limites ficam em `VipTier` e `VipLimits`.
+
+**Como vender um plano**
+1. No app, o usuário escolhe o plano e paga o Pix gerado (QR ou copia e cola, com o
+   identificador `KOMI` + código do pedido).
+2. Ele manda o comprovante com o **pedido** e o **ID do aparelho** (e-mail da chave Pix).
+3. Confira no banco e gere o código: `python3 tools/vip.py pro anual A1B2-C3D4`
+   (plano `plus|pro|ultra`, período `mensal|anual|vitalicio|<dias>`).
+4. Mande o código `KOMI-…`; ele cola em Mais → Komi VIP → "Já tenho um código".
+
+O código é assinado (ECDSA P-256) e só vale no aparelho daquele ID. A chave privada é
+`vip-key.pem` (fora do git; backup em `~/komi-chave-backup`). **Sem ela não dá para gerar
+códigos novos**, e se ela vazar qualquer um gera: guarde junto com a chave de assinatura.
+
 ## Compilar
 Requer JDK 17+ e Android SDK (platform 37.2).
 ```

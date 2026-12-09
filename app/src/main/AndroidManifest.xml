@@ -20,16 +20,51 @@
         android:usesCleartextTraffic="true"
         android:theme="@style/Theme.Manhwa">
 
+        <!-- A tela de verdade. Quem aparece no launcher são os "apelidos" abaixo
+             (um por ícone; só um fica ligado). O padrão mantém o nome antigo
+             .ui.MainActivity para os atalhos já criados na tela inicial continuarem valendo. -->
         <activity
-            android:name=".ui.MainActivity"
+            android:name=".ui.AppActivity"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode"
             android:exported="true"
-            android:windowSoftInputMode="adjustResize">
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity-alias
+            android:name=".ui.MainActivity"
+            android:targetActivity=".ui.AppActivity"
+            android:icon="@mipmap/ic_launcher"
+            android:enabled="true"
+            android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-        </activity>
+        </activity-alias>
+
+        <!-- Ícones alternativos (Komi Ultra) -->
+        <activity-alias
+            android:name=".ui.IconGold"
+            android:targetActivity=".ui.AppActivity"
+            android:icon="@mipmap/ic_launcher_gold"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".ui.IconNight"
+            android:targetActivity=".ui.AppActivity"
+            android:icon="@mipmap/ic_launcher_night"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
 
         <service
             android:name=".data.DownloadService"

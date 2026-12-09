@@ -31,6 +31,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -75,6 +76,10 @@ fun MoreTab(onOpenSources: () -> Unit) {
     val themeMode by settings.themeMode.collectAsState()
     val palette by settings.palette.collectAsState()
     val dark = appIsDark()
+    val vipLvl = vipLevel()
+    val amoled by settings.amoled.collectAsState()
+    var vipNeed by remember { mutableStateOf<VipNeed?>(null) }
+    vipNeed?.let { n -> VipRequiredDialog(n.minLevel, n.title, n.text, onDismiss = { vipNeed = null }) }
     // ligar +18 instala as fontes adultas: mostra a tela "Preparando" enquanto isso
     fun setNsfw(on: Boolean) {
         haptic.performHapticFeedback(if (on) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff)
@@ -186,6 +191,8 @@ fun MoreTab(onOpenSources: () -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).centeredMaxWidth().padding(bottom = 24.dp)) {
         ScreenTitle("Mais")
 
+        VipBanner(onClick = { nav.push(Screen.VipPlans()) })
+
         Group(
             "Aparência",
             { shape ->
@@ -211,6 +218,53 @@ fun MoreTab(onOpenSources: () -> Unit) {
                         dark = dark,
                         onSelect = { settings.setPalette(it) },
                         modifier = Modifier.padding(top = 8.dp),
+                        locked = { !paletteAllowed(it, vipLvl) },
+                        onLocked = {
+                            vipNeed = VipNeed(
+                                com.rungo.manhwa.data.VipLimits.PALETTES,
+                                "Paletas de cores",
+                                "Deixe o Komi com a sua cara: todas as paletas ficam liberadas.",
+                            )
+                        },
+                    )
+                }
+            },
+            { shape ->
+                fun setAmoled(on: Boolean) {
+                    if (on && vipLvl < com.rungo.manhwa.data.VipLimits.AMOLED) {
+                        vipNeed = VipNeed(
+                            com.rungo.manhwa.data.VipLimits.AMOLED,
+                            "Modo AMOLED",
+                            "Fundo preto puro no tema escuro: mais bonito à noite e economiza bateria em telas OLED.",
+                        )
+                        return
+                    }
+                    haptic.performHapticFeedback(if (on) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff)
+                    settings.setAmoled(on)
+                }
+                val on = amoled && vipLvl >= com.rungo.manhwa.data.VipLimits.AMOLED
+                SettingRow(
+                    shape,
+                    NightIcon,
+                    "Preto puro (AMOLED)",
+                    if (vipLvl >= com.rungo.manhwa.data.VipLimits.AMOLED) "Fundo preto no tema escuro" else "Komi Ultra · fundo preto no tema escuro",
+                    onClick = { setAmoled(!on) },
+                    trailing = { Switch(checked = on, onCheckedChange = { setAmoled(it) }) },
+                )
+            },
+            { shape ->
+                val iconsLocked = vipLvl < com.rungo.manhwa.data.VipLimits.APP_ICONS
+                SettingBlock(shape, StarIconSmall, "Ícone do app", if (iconsLocked) "Komi Ultra · Dourado e Noite" else "Como o Komi aparece na tela inicial") {
+                    AppIconPicker(
+                        locked = iconsLocked,
+                        onLocked = {
+                            vipNeed = VipNeed(
+                                com.rungo.manhwa.data.VipLimits.APP_ICONS,
+                                "Ícones do app",
+                                "Troque o ícone do Komi na tela inicial: Dourado ou Noite.",
+                            )
+                        },
+                        modifier = Modifier.padding(top = 10.dp),
                     )
                 }
             },
@@ -343,7 +397,7 @@ fun MoreTab(onOpenSources: () -> Unit) {
 
 }
 
-private const val PIX_KEY = "netofilho1314@gmail.com"
+private const val PIX_KEY = com.rungo.manhwa.data.PixCode.KEY
 
 /** Doação via Pix: folha de baixo (Expressive) com a chave e botão de copiar. */
 @Composable
@@ -405,7 +459,7 @@ private fun PixDialog(onDismiss: () -> Unit) {
             Text("Apoie o projeto", style = MaterialTheme.typography.headlineSmallEmphasized, textAlign = TextAlign.Center)
             Spacer(Modifier.height(8.dp))
             Text(
-                "O app é gratuito e sem anúncios. Se ele te ajuda, qualquer valor via Pix faz diferença.",
+                "O app é gratuito e sem anúncios. Se ele te ajuda, qualquer valor via Pix faz diferença. Quer benefícios em troca? Veja o Komi VIP.",
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
@@ -521,3 +575,5 @@ private fun formatBytes(b: Long): String = when {
     b >= 1024L * 1024 -> "%.0f MB".format(b / (1024.0 * 1024))
     else -> "%.0f KB".format(b / 1024.0)
 }
+
+private val StarIconSmall = Icons.Default.Star

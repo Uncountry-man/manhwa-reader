@@ -12,3 +12,6 @@ keystore.properties
 .claude/
 .idea/
 *.iml
+
+# chave privada que gera os códigos VIP (NUNCA publicar)
+vip-key.pem

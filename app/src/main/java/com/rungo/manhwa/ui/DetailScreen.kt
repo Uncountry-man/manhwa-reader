@@ -240,9 +240,28 @@ fun DetailScreen(state: DetailState, coverKey: String? = null) {
     val notifPermission = androidx.activity.compose.rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
     ) { }
+    // recursos do Komi VIP (limite de downloads, migrar)
+    var vipNeed by remember { mutableStateOf<VipNeed?>(null) }
+    vipNeed?.let { n -> VipRequiredDialog(n.minLevel, n.title, n.text, onDismiss = { vipNeed = null }) }
+
     /** Põe na fila; na primeira vez pede permissão de notificação (para mostrar o progresso). */
-    fun download(list: List<SChapter>) {
+    fun download(all: List<SChapter>) {
+        val list = all.filter { !downloads.isDownloaded(state.manga.key, it.url) }
         if (list.isEmpty()) return
+        val left = VipCheck.downloadsLeft()
+        if (list.size > left) {
+            val lvl = App.instance.vip.level
+            val max = com.rungo.manhwa.data.VipLimits.maxDownloads(lvl)
+            val used = max - left
+            val next = if (lvl < 1 && used + list.size <= com.rungo.manhwa.data.VipLimits.maxDownloads(1)) 1 else 2
+            vipNeed = VipNeed(
+                next,
+                "Limite de downloads",
+                if (left == 0) "Você já tem $max capítulos baixados, o máximo do seu plano. Apague alguns em Downloads para liberar espaço."
+                else "Seu plano guarda até $max capítulos e cabem só mais $left. Baixe menos de uma vez ou apague alguns em Downloads.",
+            )
+            return
+        }
         if (android.os.Build.VERSION.SDK_INT >= 33 &&
             androidx.core.content.ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.POST_NOTIFICATIONS) !=
             android.content.pm.PackageManager.PERMISSION_GRANTED
@@ -444,7 +463,14 @@ fun DetailScreen(state: DetailState, coverKey: String? = null) {
                     }
                     // migrar: às vezes a obra funciona em outro site
                     FilledTonalButton(
-                        onClick = { nav.push(Screen.Migrate(state.manga)) },
+                        onClick = {
+                            if (App.instance.vip.has(com.rungo.manhwa.data.VipLimits.MIGRATE)) nav.push(Screen.Migrate(state.manga))
+                            else vipNeed = VipNeed(
+                                com.rungo.manhwa.data.VipLimits.MIGRATE,
+                                "Migrar obra",
+                                "Procura esta obra nas outras fontes e troca de site mantendo o seu progresso.",
+                            )
+                        },
                         modifier = Modifier.weight(1f).heightIn(min = 56.dp),
                     ) {
                         Icon(MigrateIcon, null, Modifier.size(ButtonDefaults.IconSize))

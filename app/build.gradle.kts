@@ -97,6 +97,9 @@ dependencies {
     // Decodificador AVIF/JXL/HEIF (o mesmo do Mihon); algumas extensões usam
     implementation("ca.mpreg:imagedecoder:18")
 
+    // QR Code do Pix (Komi VIP)
+    implementation("com.google.zxing:core:3.5.3")
+
     // UI
     implementation(platform("androidx.compose:compose-bom:2026.12.00"))
     implementation("androidx.compose.ui:ui")

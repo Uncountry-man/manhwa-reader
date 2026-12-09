@@ -112,9 +112,34 @@ fun paletteScheme(id: String, dark: Boolean): ColorScheme {
 
 @Composable
 private fun scheme(dark: Boolean): ColorScheme {
-    val id by App.instance.settings.palette.collectAsState()
-    return animateScheme(paletteScheme(id, dark))
+    val settings = App.instance.settings
+    val id by settings.palette.collectAsState()
+    val amoled by settings.amoled.collectAsState()
+    val license by App.instance.vip.license.collectAsState()
+    val level = license?.tier?.level ?: 0
+    // paleta paga sem plano ativo (ex.: venceu): volta para a padrão
+    val usable = if (paletteAllowed(id, level)) id else PALETTE_DYNAMIC
+    val base = paletteScheme(usable, dark)
+    return animateScheme(if (dark && amoled && level >= com.rungo.manhwa.data.VipLimits.AMOLED) base.amoled() else base)
 }
+
+/** Paletas grátis, a que o usuário já usava antes do VIP, ou todas com Plus+. */
+fun paletteAllowed(id: String, level: Int) =
+    id in com.rungo.manhwa.data.VipLimits.FREE_PALETTES ||
+        id == App.instance.settings.legacyPalette ||
+        level >= com.rungo.manhwa.data.VipLimits.PALETTES
+
+/** Escuro com preto puro (Komi Ultra): fundo preto e superfícies quase pretas. */
+private fun ColorScheme.amoled() = copy(
+    background = Color.Black,
+    surface = Color.Black,
+    surfaceDim = Color.Black,
+    surfaceContainerLowest = Color.Black,
+    surfaceContainerLow = Color(0xFF0B0B0D),
+    surfaceContainer = Color(0xFF121215),
+    surfaceContainerHigh = Color(0xFF1A1A1E),
+    surfaceContainerHighest = Color(0xFF232328),
+)
 
 /** Troca de paleta/tema com transição suave das cores. */
 @Composable

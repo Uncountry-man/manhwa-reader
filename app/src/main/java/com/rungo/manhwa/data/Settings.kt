@@ -170,6 +170,13 @@ class Settings(context: Context) {
     )
     val palette: StateFlow<String> = _palette.asStateFlow()
 
+    /**
+     * Paleta que o usuário já usava antes do Komi VIP existir: continua liberada para ele
+     * (gravada uma vez, na primeira abertura desta versão).
+     */
+    val legacyPalette: String = prefs.getString("legacyPalette", null)
+        ?: _palette.value.also { prefs.edit().putString("legacyPalette", it).apply() }
+
     fun setPalette(v: String) {
         prefs.edit().putString("palette", v).apply()
         _palette.value = v
@@ -236,6 +243,24 @@ class Settings(context: Context) {
     fun setReaderAutoSpeed(v: Int) {
         prefs.edit().putInt("readerAutoSpeed", v).apply()
         _readerAutoSpeed.value = v
+    }
+
+    /** Tema escuro com preto puro (Komi Ultra). */
+    private val _amoled = MutableStateFlow(prefs.getBoolean("amoled", false))
+    val amoled: StateFlow<Boolean> = _amoled.asStateFlow()
+
+    fun setAmoled(v: Boolean) {
+        prefs.edit().putBoolean("amoled", v).apply()
+        _amoled.value = v
+    }
+
+    /** Ícone do app no launcher ([AppIconChoice.id]); Komi Ultra. */
+    private val _appIcon = MutableStateFlow(prefs.getString("appIcon", AppIconChoice.DEFAULT.id)!!)
+    val appIcon: StateFlow<String> = _appIcon.asStateFlow()
+
+    fun setAppIconPref(v: String) {
+        prefs.edit().putString("appIcon", v).apply()
+        _appIcon.value = v
     }
 
     fun reopenOnboarding() {

@@ -22,6 +22,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
@@ -68,7 +69,14 @@ fun paletteOptions(): List<Pair<String, String>> =
  * (primária em cima, secundária e terciária embaixo). A escolhida vira um "cookie" com ✓.
  */
 @Composable
-fun PalettePicker(selected: String, dark: Boolean, onSelect: (String) -> Unit, modifier: Modifier = Modifier) {
+fun PalettePicker(
+    selected: String,
+    dark: Boolean,
+    onSelect: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    locked: (String) -> Boolean = { false },
+    onLocked: (String) -> Unit = {},
+) {
     val options = remember { paletteOptions() }
     val state = rememberLazyListState()
     LaunchedEffect(Unit) {
@@ -82,7 +90,10 @@ fun PalettePicker(selected: String, dark: Boolean, onSelect: (String) -> Unit, m
         contentPadding = PaddingValues(horizontal = 0.dp),
     ) {
         items(options, key = { it.first }) { (id, label) ->
-            PaletteSwatch(paletteScheme(id, dark), paletteScheme(id, !dark), label, id == selected) { onSelect(id) }
+            val isLocked = locked(id)
+            PaletteSwatch(paletteScheme(id, dark), paletteScheme(id, !dark), label, id == selected, isLocked) {
+                if (isLocked) onLocked(id) else onSelect(id)
+            }
         }
     }
 }
@@ -93,6 +104,7 @@ private fun PaletteSwatch(
     other: androidx.compose.material3.ColorScheme,
     label: String,
     selected: Boolean,
+    locked: Boolean,
     onClick: () -> Unit,
 ) {
     val haptic = LocalHapticFeedback.current
@@ -144,6 +156,15 @@ private fun PaletteSwatch(
                 drawRect(scheme.primary, Offset.Zero, Size(w, h / 2))
                 drawRect(second, Offset(0f, h / 2), Size(w / 2, h / 2))
                 drawRect(third, Offset(w / 2, h / 2), Size(w / 2, h / 2))
+            }
+            // paleta do Komi VIP: cadeado por cima
+            if (locked) {
+                Box(
+                    Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.32f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(Icons.Default.Lock, null, tint = androidx.compose.ui.graphics.Color.White, modifier = Modifier.size(20.dp))
+                }
             }
             if (progress > 0.01f) {
                 Box(
