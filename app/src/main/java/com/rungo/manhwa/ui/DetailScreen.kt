@@ -77,6 +77,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.rungo.manhwa.App
+import com.rungo.manhwa.R
 import com.rungo.manhwa.data.MangaRef
 import eu.kanade.tachiyomi.source.CatalogueSource
 import eu.kanade.tachiyomi.source.model.SChapter
@@ -229,6 +230,7 @@ fun DetailScreen(state: DetailState, coverKey: String? = null) {
     val headerState = if (twoPane) infoState else listState
     val downloads = App.instance.downloads
     val downloaded by downloads.downloaded.collectAsState()
+    val online by App.instance.connectivity.online.collectAsState()
     val dlStatus by downloads.status.collectAsState()
     val cats by lib.categories.collectAsState()
     var picking by remember { mutableStateOf(false) }
@@ -278,6 +280,8 @@ fun DetailScreen(state: DetailState, coverKey: String? = null) {
     }
 
     LaunchedEffect(Unit) { state.load() }
+    // a internet voltou e a lista não tinha carregado: busca de novo
+    LaunchedEffect(online) { if (online && !state.loaded) state.load() }
 
     // status bar com ícones claros enquanto a capa (escurecida em cima) está atrás dela
     // 0 = capa inteira visível, 1 = capa rolada para baixo da barra fixa (título já "encaixado" na barra)
@@ -300,7 +304,11 @@ fun DetailScreen(state: DetailState, coverKey: String? = null) {
         return
     }
     val d = state.details
-    val chapters = state.chapters
+    // sem internet: só os capítulos baixados (o resto não abriria)
+    val chapters = if (online) state.chapters else {
+        val have = downloaded[state.manga.key].orEmpty()
+        state.chapters.filter { it.url in have }.ifEmpty { downloads.chaptersOf(state.manga.key) }
+    }
     val shown = if (oldestFirst) chapters.asReversed() else chapters
     val cover = d?.thumbnail_url ?: state.manga.thumbnailUrl
     val resume = readState?.lastChapterUrl?.takeIf { u -> chapters.any { it.url == u } }
@@ -454,9 +462,9 @@ fun DetailScreen(state: DetailState, coverKey: String? = null) {
                         modifier = Modifier.weight(1f).heightIn(min = 56.dp),
                     ) {
                         Icon(
-                            if (isFav) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                            null,
-                            Modifier.size(ToggleButtonDefaults.IconSize),
+                            painter = rememberReversibleIconPainter(R.drawable.animated_favorite, isFav),
+                            contentDescription = null,
+                            modifier = Modifier.size(ToggleButtonDefaults.IconSize),
                         )
                         Spacer(Modifier.width(ToggleButtonDefaults.IconSpacing))
                         Text(if (isFav) "Favoritado" else "Favoritar")
@@ -517,8 +525,8 @@ fun DetailScreen(state: DetailState, coverKey: String? = null) {
                             overflow = TextOverflow.Ellipsis,
                         )
                         Icon(
-                            if (descExpanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
-                            if (descExpanded) "Mostrar menos" else "Mostrar mais",
+                            painter = rememberReversibleIconPainter(R.drawable.animated_caret_flip, descExpanded),
+                            contentDescription = if (descExpanded) "Mostrar menos" else "Mostrar mais",
                             modifier = Modifier.size(32.dp),
                         )
                     }
@@ -531,11 +539,15 @@ fun DetailScreen(state: DetailState, coverKey: String? = null) {
                 Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            if (state.loading && chapters.isEmpty()) "Carregando capítulos…" else "${chapters.size} capítulos",
+                            when {
+                                !online -> if (chapters.size == 1) "1 capítulo baixado" else "${chapters.size} capítulos baixados"
+                                state.loading && chapters.isEmpty() -> "Carregando capítulos…"
+                                else -> "${chapters.size} capítulos"
+                            },
                             style = MaterialTheme.typography.titleLargeEmphasized,
                             modifier = Modifier.weight(1f),
                         )
-                        if (chapters.isNotEmpty()) {
+                        if (online && chapters.isNotEmpty()) {
                             Box {
                                 var menu by remember { mutableStateOf(false) }
                                 FilledTonalIconButton(onClick = { menu = true }) { Icon(DownloadIcon, "Baixar capítulos") }
@@ -568,7 +580,11 @@ fun DetailScreen(state: DetailState, coverKey: String? = null) {
                 }
             }
             val err = state.error
-            if (err != null && chapters.isEmpty()) {
+            if (!online && chapters.isEmpty()) {
+                item(key = "offline") {
+                    EmptyBox("Sem internet e nenhum capítulo desta obra foi baixado.", Modifier.fillMaxWidth(), icon = DownloadIcon)
+                }
+            } else if (err != null && chapters.isEmpty()) {
                 item(key = "error") {
                     ErrorBox(
                         err.friendly(),
@@ -578,7 +594,7 @@ fun DetailScreen(state: DetailState, coverKey: String? = null) {
                     )
                 }
             }
-            if (state.loading && chapters.isEmpty()) item(key = "loading") { LoadingBox(Modifier.fillMaxWidth().height(140.dp)) }
+            if (online && state.loading && chapters.isEmpty()) item(key = "loading") { LoadingBox(Modifier.fillMaxWidth().height(140.dp)) }
             itemsIndexed(shown, key = { _, ch -> ch.url }) { i, ch ->
                 val isRead = readState?.read?.contains(ch.url) == true
                 val isLast = readState?.lastChapterUrl == ch.url

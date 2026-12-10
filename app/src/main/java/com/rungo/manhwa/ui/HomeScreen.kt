@@ -80,6 +80,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.rungo.manhwa.App
+import com.rungo.manhwa.R
 import com.rungo.manhwa.data.ChapterCounts
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -90,6 +91,7 @@ import java.util.Locale
 fun HomeScreen() {
     val nav = LocalNav.current
     var tab by rememberSaveable { mutableIntStateOf(0) }
+    val online by App.instance.connectivity.online.collectAsState()
     val haptic = LocalHapticFeedback.current
     val tabHolder = rememberSaveableStateHolder()
     // "Fontes" não está na barra de baixo: abre por Mais e volta para lá com "voltar".
@@ -103,10 +105,10 @@ fun HomeScreen() {
     // celular: barra embaixo; tablet / tela larga: trilho de navegação na lateral
     val wide = isWideLayout()
     val dests = listOf(
-        Triple(0, "Início", Icons.Default.Home),
-        Triple(4, "Feed", FeedIcon),
-        Triple(2, "Biblioteca", LibraryIcon),
-        Triple(3, "Mais", Icons.Default.Menu),
+        0 to "Início",
+        4 to "Feed",
+        2 to "Biblioteca",
+        3 to "Mais",
     )
     fun isSelected(t: Int) = if (t == 3) tab == 3 || tab == 1 else tab == t
     Scaffold(
@@ -115,11 +117,12 @@ fun HomeScreen() {
                 // no Feed (tela escura) a barra também fica escura
                 AppTheme(dark = appIsDark() || tab == 4) {
                     ShortNavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
-                        dests.forEach { (t, label, icon) ->
+                        dests.forEach { (t, label) ->
+                            val sel = isSelected(t)
                             ShortNavigationBarItem(
-                                selected = isSelected(t),
+                                selected = sel,
                                 onClick = { select(t) },
-                                icon = { Icon(icon, null) },
+                                icon = { NavTabIcon(t, sel) },
                                 label = { Text(label) },
                             )
                         }
@@ -136,11 +139,12 @@ fun HomeScreen() {
                 AppTheme(dark = appIsDark() || tab == 4) {
                     NavigationRail(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
                         Spacer(Modifier.weight(1f))
-                        dests.forEach { (t, label, icon) ->
+                        dests.forEach { (t, label) ->
+                            val sel = isSelected(t)
                             NavigationRailItem(
-                                selected = isSelected(t),
+                                selected = sel,
                                 onClick = { select(t) },
-                                icon = { Icon(icon, null) },
+                                icon = { NavTabIcon(t, sel) },
                                 label = { Text(label) },
                                 modifier = Modifier.padding(vertical = 6.dp),
                             )
@@ -160,20 +164,37 @@ fun HomeScreen() {
             ) { t ->
                 tabHolder.SaveableStateProvider(t) {
                     // o Feed desenha atrás da status bar (imersivo); as outras abas respeitam as barras
-                    val tabPad = if (t == 4) PaddingValues(bottom = pad.calculateBottomPadding()) else pad
+                    // sem internet, Início e Feed mostram só as obras baixadas
+                    val offlineTab = !online && (t == 0 || t == 4)
+                    val tabPad = if (t == 4 && !offlineTab) PaddingValues(bottom = pad.calculateBottomPadding()) else pad
                     Column(Modifier.fillMaxSize().padding(tabPad)) {
-                        when (t) {
+                        when {
+                            offlineTab -> OfflineTab(onOpenLibrary = { select(2) })
+                            else -> when (t) {
                             0 -> FeedTab(onOpenSources = { tab = 1 })
                             4 -> ReelsTab(onOpenSources = { tab = 1 })
                             1 -> SourcesTab(onBack = { tab = 3 }, onOpenExtensions = { nav.push(Screen.Extensions()) })
                             2 -> LibraryTab(onExplore = { select(0) })
                             else -> MoreTab(onOpenSources = { tab = 1 })
+                            }
                         }
                     }
                 }
             }
         }
     }
+}
+
+/** Ícones animados da barra de navegação no padrão AVD do Mihon. */
+@Composable
+private fun NavTabIcon(tabId: Int, selected: Boolean) {
+    val painter = when (tabId) {
+        0 -> rememberEnterExitIconPainter(R.drawable.animated_home_enter, R.drawable.animated_home_exit, selected)
+        4 -> rememberEnterExitIconPainter(R.drawable.animated_feed_enter, R.drawable.animated_feed_exit, selected)
+        2 -> rememberReversibleIconPainter(R.drawable.animated_library, selected)
+        else -> rememberEnterExitIconPainter(R.drawable.animated_more_enter, R.drawable.animated_more_exit, selected)
+    }
+    Icon(painter = painter, contentDescription = null)
 }
 
 /** "Preparando fontes… X/Y" enquanto o [AutoInstaller] trabalha; aviso de falhas depois. */
@@ -426,12 +447,16 @@ private fun LibraryTab(onExplore: () -> Unit) {
     if (catFilter > 0 && cats.none { it.id == catFilter }) catFilter = -1L
 
     val uncategorized = favorites.count { mangaCats[it.key].isNullOrEmpty() }
-    val list = when {
+    val all = when {
         sub == 1 -> history
         catFilter == -1L -> favorites
         catFilter == 0L -> favorites.filter { mangaCats[it.key].isNullOrEmpty() }
         else -> favorites.filter { catFilter in mangaCats[it.key].orEmpty() }
     }
+    // sem internet: só as obras com capítulos baixados
+    val online by App.instance.connectivity.online.collectAsState()
+    val downloaded by App.instance.downloads.downloaded.collectAsState()
+    val list = if (online) all else all.filter { downloaded[it.key].orEmpty().isNotEmpty() }
     fun toggle(key: String) {
         haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
         selected = if (key in selected) selected - key else selected + key
@@ -494,8 +519,10 @@ private fun LibraryTab(onExplore: () -> Unit) {
             }
         }
     }
+    if (!online) OfflineBanner()
     if (list.isEmpty()) {
         when {
+            !online && all.isNotEmpty() -> EmptyBox("Nenhuma obra daqui tem capítulos baixados.", icon = DownloadIcon)
             sub == 1 -> EmptyBox("Você ainda não leu nada.", icon = HistoryIcon, actionLabel = "Explorar o Início", onAction = onExplore)
             favorites.isEmpty() -> EmptyBox(
                 "Nada aqui ainda.\nAche um manhwa e toque em Favoritar.",
@@ -541,9 +568,14 @@ private fun LibraryTab(onExplore: () -> Unit) {
         ) {
             items(list, key = { it.key }) { m ->
                 val source = mgr.sourceById(m.sourceId)
-                LaunchedEffect(m.key) { ChapterCounts.load(m, source) }
-                val badge = if (sub == 1) read[m.key]?.lastChapterName?.take(18) else ChapterCounts.get(m)?.let { "$it caps" }
-                val badgeLoading = sub == 0 && badge == null && ChapterCounts.isLoading(m)
+                LaunchedEffect(m.key, online) { if (online) ChapterCounts.load(m, source) }
+                val dlCount = downloaded[m.key]?.size ?: 0
+                val badge = when {
+                    sub == 1 -> read[m.key]?.lastChapterName?.take(18)
+                    !online -> if (dlCount == 1) "1 baixado" else "$dlCount baixados"
+                    else -> ChapterCounts.get(m)?.let { "$it caps" }
+                }
+                val badgeLoading = online && sub == 0 && badge == null && ChapterCounts.isLoading(m)
                 val key = coverKey("lib$sub", m)
                 MangaCard(
                     m, source, badge = badge, badgeLoading = badgeLoading, sharedKey = key,

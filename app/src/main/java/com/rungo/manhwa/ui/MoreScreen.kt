@@ -27,6 +27,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material3.IconButton
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Info
@@ -63,130 +68,31 @@ import androidx.compose.ui.unit.dp
 import com.rungo.manhwa.App
 import com.rungo.manhwa.BuildConfig
 
-/** Aba "Mais": configurações e Sobre, em grupos de lista Expressive. */
+/** Seções de configurações: cada uma abre a própria tela a partir de "Mais". */
+enum class SettingsSection(val title: String) {
+    Appearance("Aparência"),
+    Reading("Leitura"),
+    Extensions("Extensões"),
+    Storage("Armazenamento"),
+    Backup("Backup"),
+}
+
+/** Aba "Mais": um menu curto; cada seção abre a própria tela. */
 @Composable
 fun MoreTab(onOpenSources: () -> Unit) {
     val nav = LocalNav.current
     val settings = App.instance.settings
     val haptic = LocalHapticFeedback.current
     val autoUpdate by settings.autoUpdate.collectAsState()
-    val allowNsfw by settings.allowNsfw.collectAsState()
     val langs by settings.langs.collectAsState()
-    val cols by settings.gridCols.collectAsState()
     val themeMode by settings.themeMode.collectAsState()
-    val palette by settings.palette.collectAsState()
-    val dark = appIsDark()
-    val vipLvl = vipLevel()
-    val amoled by settings.amoled.collectAsState()
-    var vipNeed by remember { mutableStateOf<VipNeed?>(null) }
-    vipNeed?.let { n -> VipRequiredDialog(n.minLevel, n.title, n.text, onDismiss = { vipNeed = null }) }
-    // ligar +18 instala as fontes adultas: mostra a tela "Preparando" enquanto isso
-    fun setNsfw(on: Boolean) {
-        haptic.performHapticFeedback(if (on) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff)
-        settings.setAllowNsfw(on)
-        if (on) settings.requestPreparing()
-    }
-
-    // cache: tamanho calculado fora da thread principal; recalcula depois de limpar
-    var cacheVersion by remember { mutableIntStateOf(0) }
-    var confirmClear by remember { mutableStateOf(false) }
-    val cacheSize by produceState<Long?>(null, cacheVersion) {
-        value = withContext(Dispatchers.IO) { App.instance.cacheBytes() }
-    }
-    val scope = rememberCoroutineScope()
-    var showPix by remember { mutableStateOf(false) }
-    var manageCats by remember { mutableStateOf(false) }
-    if (manageCats) ManageCategoriesSheet(onDismiss = { manageCats = false })
     val downloads = App.instance.downloads
     val dlQueue by downloads.queue.collectAsState()
-    val dlDone by downloads.downloaded.collectAsState()
-    // backup: exportar/importar pelo seletor de arquivos do sistema
-    val ctx = androidx.compose.ui.platform.LocalContext.current
-    var backupBusy by remember { mutableStateOf(false) }
-    var backupMsg by remember { mutableStateOf<String?>(null) }
-    var restoreResult by remember { mutableStateOf<com.rungo.manhwa.data.Backup.Result?>(null) }
-    val exportLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
-        androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/json"),
-    ) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        backupBusy = true
-        scope.launch {
-            backupMsg = runCatching { com.rungo.manhwa.data.Backup.export(ctx, uri) }
-                .fold({ "Backup salvo. Guarde o arquivo em um lugar seguro (Drive, PC…) para restaurar depois." }, { "Não foi possível salvar: ${it.message}" })
-            backupBusy = false
-        }
-    }
-    val importLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
-        androidx.activity.result.contract.ActivityResultContracts.OpenDocument(),
-    ) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        backupBusy = true
-        scope.launch {
-            runCatching { com.rungo.manhwa.data.Backup.import(ctx, uri) }
-                .onSuccess { restoreResult = it }
-                .onFailure { backupMsg = it.message ?: "Não foi possível restaurar" }
-            backupBusy = false
-        }
-    }
-    backupMsg?.let { msg ->
-        AlertDialog(
-            onDismissRequest = { backupMsg = null },
-            icon = { Icon(BackupIcon, null) },
-            title = { Text("Backup") },
-            text = { Text(msg) },
-            confirmButton = { TextButton(onClick = { backupMsg = null }) { Text("OK") } },
-        )
-    }
-    restoreResult?.let { r ->
-        AlertDialog(
-            onDismissRequest = { restoreResult = null },
-            icon = { Icon(RestoreIcon, null) },
-            title = { Text("Backup restaurado") },
-            text = {
-                Text(
-                    buildString {
-                        append("Formato: ${r.format}\n")
-                        append("${r.added} obras novas na Biblioteca (${r.mangas} no backup)\n")
-                        append("${r.chaptersRead} capítulos lidos\n")
-                        if (r.categories > 0) append("${r.categories} categorias\n")
-                        if (r.missing.isNotEmpty()) append("\nFaltam ${r.missing.size} extensões para abrir algumas obras: " + r.missing.joinToString(", ") { it.name })
-                        if (r.unknownSources > 0) append("\n\n${r.unknownSources} fontes do backup não existem mais no repositório.")
-                    },
-                )
-            },
-            confirmButton = {
-                if (r.missing.isNotEmpty()) {
-                    TextButton(onClick = {
-                        r.missing.forEach { App.instance.extensions.install(it) }
-                        restoreResult = null
-                    }) { Text("Instalar extensões") }
-                } else {
-                    TextButton(onClick = { restoreResult = null }) { Text("OK") }
-                }
-            },
-            dismissButton = if (r.missing.isNotEmpty()) ({ TextButton(onClick = { restoreResult = null }) { Text("Agora não") } }) else null,
-        )
-    }
+    var showPix by remember { mutableStateOf(false) }
     val updater = App.instance.updater
     val updState by updater.state.collectAsState()
     if (showPix) PixDialog(onDismiss = { showPix = false })
-    if (confirmClear) {
-        AlertDialog(
-            onDismissRequest = { confirmClear = false },
-            title = { Text("Limpar cache?") },
-            text = { Text("Apaga capas, páginas e dados guardados para abrir mais rápido. Favoritos e capítulos lidos não são afetados.") },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmClear = false
-                    scope.launch {
-                        withContext(Dispatchers.IO) { App.instance.clearCache() }
-                        cacheVersion++
-                    }
-                }) { Text("Limpar") }
-            },
-            dismissButton = { TextButton(onClick = { confirmClear = false }) { Text("Cancelar") } },
-        )
-    }
+    fun open(s: SettingsSection) = nav.push(Screen.Settings(s))
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).centeredMaxWidth().padding(bottom = 24.dp)) {
         ScreenTitle("Mais")
@@ -194,7 +100,96 @@ fun MoreTab(onOpenSources: () -> Unit) {
         VipBanner(onClick = { nav.push(Screen.VipPlans()) })
 
         Group(
-            "Aparência",
+            "Configurações",
+            { shape ->
+                NavRow(shape, ContrastIcon, "Aparência", "Tema ${listOf("do sistema", "claro", "escuro").getOrElse(themeMode) { "" }} · cores, ícone e grade") {
+                    open(SettingsSection.Appearance)
+                }
+            },
+            { shape ->
+                NavRow(shape, LanguageIcon, "Leitura", "Idiomas: ${langs.sorted().joinToString(", ").ifBlank { "nenhum" }} · categorias e +18") {
+                    open(SettingsSection.Reading)
+                }
+            },
+            { shape -> NavRow(shape, ExploreIcon, "Fontes", "Ver as fontes instaladas e buscar por nome", onClick = onOpenSources) },
+            { shape ->
+                NavRow(shape, ExtensionIcon, "Extensões", if (autoUpdate) "Atualizam sozinhas ao abrir o app" else "Atualização automática desligada") {
+                    open(SettingsSection.Extensions)
+                }
+            },
+            { shape ->
+                NavRow(shape, DownloadIcon, "Armazenamento", if (dlQueue.isNotEmpty()) "Baixando · ${dlQueue.size} na fila" else "Downloads e cache") {
+                    open(SettingsSection.Storage)
+                }
+            },
+            { shape -> NavRow(shape, BackupIcon, "Backup", "Salvar e restaurar sua Biblioteca") { open(SettingsSection.Backup) } },
+        )
+
+        Group(
+            "App",
+            { shape ->
+                SettingRow(shape, Icons.Default.Favorite, "Apoie o projeto", "Doe qualquer valor via Pix", onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
+                    showPix = true
+                })
+            },
+            { shape ->
+                SettingRow(
+                    shape, UpdateIcon, "Atualizações", updateSubtitle(updState, updater.currentVersion),
+                    onClick = {
+                        when (updState) {
+                            is com.rungo.manhwa.data.Updater.State.Available -> updater.check()
+                            is com.rungo.manhwa.data.Updater.State.Downloading, is com.rungo.manhwa.data.Updater.State.Installing, com.rungo.manhwa.data.Updater.State.Checking -> Unit
+                            is com.rungo.manhwa.data.Updater.State.Failed -> updater.check()
+                            else -> updater.check()
+                        }
+                    },
+                    below = if (updState is com.rungo.manhwa.data.Updater.State.Downloading) ({ UpdateProgress(updState) }) else null,
+                )
+            },
+            { shape -> SettingRow(shape, Icons.Default.Info, "Sobre", "Versão ${BuildConfig.VERSION_NAME}", onClick = { nav.push(Screen.About()) }) },
+        )
+    }
+}
+
+/** Tela de uma seção de configurações (aberta por "Mais"). */
+@Composable
+fun SettingsSectionScreen(section: SettingsSection) {
+    val nav = LocalNav.current
+    Column(Modifier.fillMaxSize().statusBarsPadding()) {
+        Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = { nav.pop() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Voltar") }
+            Text(section.title, style = MaterialTheme.typography.titleLargeEmphasized, modifier = Modifier.padding(start = 4.dp))
+        }
+        Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).centeredMaxWidth()
+                .navigationBarsPadding().padding(bottom = 24.dp),
+        ) {
+            when (section) {
+                SettingsSection.Appearance -> AppearanceSettings()
+                SettingsSection.Reading -> ReadingSettings()
+                SettingsSection.Extensions -> ExtensionSettings()
+                SettingsSection.Storage -> StorageSettings()
+                SettingsSection.Backup -> BackupSettings()
+            }
+        }
+    }
+}
+
+@Composable
+private fun AppearanceSettings() {
+    val settings = App.instance.settings
+    val haptic = LocalHapticFeedback.current
+    val cols by settings.gridCols.collectAsState()
+    val themeMode by settings.themeMode.collectAsState()
+    val palette by settings.palette.collectAsState()
+    val amoled by settings.amoled.collectAsState()
+    val dark = appIsDark()
+    val vipLvl = vipLevel()
+    var vipNeed by remember { mutableStateOf<VipNeed?>(null) }
+    vipNeed?.let { n -> VipRequiredDialog(n.minLevel, n.title, n.text, onDismiss = { vipNeed = null }) }
+        Group(
+            "",
             { shape ->
                 SettingBlock(shape, ContrastIcon, "Tema", "O leitor fica sempre escuro") {
                     ConnectedToggleGroup(
@@ -280,14 +275,30 @@ fun MoreTab(onOpenSources: () -> Unit) {
             },
         )
 
+}
+
+@Composable
+private fun ReadingSettings() {
+    val nav = LocalNav.current
+    val settings = App.instance.settings
+    val haptic = LocalHapticFeedback.current
+    val allowNsfw by settings.allowNsfw.collectAsState()
+    val langs by settings.langs.collectAsState()
+    var manageCats by remember { mutableStateOf(false) }
+    if (manageCats) ManageCategoriesSheet(onDismiss = { manageCats = false })
+    // ligar +18 instala as fontes adultas: mostra a tela "Preparando" enquanto isso
+    fun setNsfw(on: Boolean) {
+        haptic.performHapticFeedback(if (on) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff)
+        settings.setAllowNsfw(on)
+        if (on) settings.requestPreparing()
+    }
         Group(
-            "Leitura",
+            "",
             { shape ->
                 SettingRow(shape, LanguageIcon, "Idiomas", langs.sorted().joinToString(", ").ifBlank { "Nenhum" }, onClick = {
                     settings.reopenOnboarding()
                 })
             },
-            { shape -> SettingRow(shape, ExploreIcon, "Fontes", "Ver as fontes instaladas e buscar por nome", onClick = onOpenSources) },
             { shape ->
                 SettingRow(shape, LabelIcon, "Categorias da Biblioteca", "Criar, renomear, ordenar e apagar", onClick = { manageCats = true })
             },
@@ -303,8 +314,15 @@ fun MoreTab(onOpenSources: () -> Unit) {
             },
         )
 
+}
+
+@Composable
+private fun ExtensionSettings() {
+    val nav = LocalNav.current
+    val settings = App.instance.settings
+    val autoUpdate by settings.autoUpdate.collectAsState()
         Group(
-            "Extensões",
+            "",
             { shape ->
                 SettingRow(
                     shape,
@@ -322,8 +340,41 @@ fun MoreTab(onOpenSources: () -> Unit) {
             },
         )
 
+}
+
+@Composable
+private fun StorageSettings() {
+    val nav = LocalNav.current
+    val scope = rememberCoroutineScope()
+    val downloads = App.instance.downloads
+    val dlQueue by downloads.queue.collectAsState()
+    val dlDone by downloads.downloaded.collectAsState()
+    // cache: tamanho calculado fora da thread principal; recalcula depois de limpar
+    var cacheVersion by remember { mutableIntStateOf(0) }
+    var confirmClear by remember { mutableStateOf(false) }
+    val cacheSize by produceState<Long?>(null, cacheVersion) {
+        value = withContext(Dispatchers.IO) { App.instance.cacheBytes() }
+    }
+    if (confirmClear) {
+        AlertDialog(
+            onDismissRequest = { confirmClear = false },
+            title = { Text("Limpar cache?") },
+            text = { Text("Apaga capas, páginas e dados guardados para abrir mais rápido. Favoritos e capítulos lidos não são afetados.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmClear = false
+                    scope.launch {
+                        withContext(Dispatchers.IO) { App.instance.clearCache() }
+                        cacheVersion++
+                    }
+                }) { Text("Limpar") }
+            },
+            dismissButton = { TextButton(onClick = { confirmClear = false }) { Text("Cancelar") } },
+        )
+    }
+
         Group(
-            "Armazenamento",
+            "",
             { shape ->
                 val chapters = dlDone.values.sumOf { it.size }
                 SettingRow(
@@ -349,8 +400,80 @@ fun MoreTab(onOpenSources: () -> Unit) {
             },
         )
 
+}
+
+@Composable
+private fun BackupSettings() {
+    val scope = rememberCoroutineScope()
+    // backup: exportar/importar pelo seletor de arquivos do sistema
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    var backupBusy by remember { mutableStateOf(false) }
+    var backupMsg by remember { mutableStateOf<String?>(null) }
+    var restoreResult by remember { mutableStateOf<com.rungo.manhwa.data.Backup.Result?>(null) }
+    val exportLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/json"),
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        backupBusy = true
+        scope.launch {
+            backupMsg = runCatching { com.rungo.manhwa.data.Backup.export(ctx, uri) }
+                .fold({ "Backup salvo. Guarde o arquivo em um lugar seguro (Drive, PC…) para restaurar depois." }, { "Não foi possível salvar: ${it.message}" })
+            backupBusy = false
+        }
+    }
+    val importLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        backupBusy = true
+        scope.launch {
+            runCatching { com.rungo.manhwa.data.Backup.import(ctx, uri) }
+                .onSuccess { restoreResult = it }
+                .onFailure { backupMsg = it.message ?: "Não foi possível restaurar" }
+            backupBusy = false
+        }
+    }
+    backupMsg?.let { msg ->
+        AlertDialog(
+            onDismissRequest = { backupMsg = null },
+            icon = { Icon(BackupIcon, null) },
+            title = { Text("Backup") },
+            text = { Text(msg) },
+            confirmButton = { TextButton(onClick = { backupMsg = null }) { Text("OK") } },
+        )
+    }
+    restoreResult?.let { r ->
+        AlertDialog(
+            onDismissRequest = { restoreResult = null },
+            icon = { Icon(RestoreIcon, null) },
+            title = { Text("Backup restaurado") },
+            text = {
+                Text(
+                    buildString {
+                        append("Formato: ${r.format}\n")
+                        append("${r.added} obras novas na Biblioteca (${r.mangas} no backup)\n")
+                        append("${r.chaptersRead} capítulos lidos\n")
+                        if (r.categories > 0) append("${r.categories} categorias\n")
+                        if (r.missing.isNotEmpty()) append("\nFaltam ${r.missing.size} extensões para abrir algumas obras: " + r.missing.joinToString(", ") { it.name })
+                        if (r.unknownSources > 0) append("\n\n${r.unknownSources} fontes do backup não existem mais no repositório.")
+                    },
+                )
+            },
+            confirmButton = {
+                if (r.missing.isNotEmpty()) {
+                    TextButton(onClick = {
+                        r.missing.forEach { App.instance.extensions.install(it) }
+                        restoreResult = null
+                    }) { Text("Instalar extensões") }
+                } else {
+                    TextButton(onClick = { restoreResult = null }) { Text("OK") }
+                }
+            },
+            dismissButton = if (r.missing.isNotEmpty()) ({ TextButton(onClick = { restoreResult = null }) { Text("Agora não") } }) else null,
+        )
+    }
         Group(
-            "Backup",
+            "",
             { shape ->
                 SettingRow(
                     shape, BackupIcon, "Fazer backup",
@@ -368,32 +491,6 @@ fun MoreTab(onOpenSources: () -> Unit) {
                 )
             },
         )
-
-        Group(
-            "App",
-            { shape ->
-                SettingRow(shape, Icons.Default.Favorite, "Apoie o projeto", "Doe qualquer valor via Pix", onClick = {
-                    haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
-                    showPix = true
-                })
-            },
-            { shape ->
-                SettingRow(
-                    shape, UpdateIcon, "Atualizações", updateSubtitle(updState, updater.currentVersion),
-                    onClick = {
-                        when (updState) {
-                            is com.rungo.manhwa.data.Updater.State.Available -> updater.check()
-                            is com.rungo.manhwa.data.Updater.State.Downloading, is com.rungo.manhwa.data.Updater.State.Installing, com.rungo.manhwa.data.Updater.State.Checking -> Unit
-                            is com.rungo.manhwa.data.Updater.State.Failed -> updater.check()
-                            else -> updater.check()
-                        }
-                    },
-                    below = if (updState is com.rungo.manhwa.data.Updater.State.Downloading) ({ UpdateProgress(updState) }) else null,
-                )
-            },
-            { shape -> SettingRow(shape, Icons.Default.Info, "Sobre", "Versão ${BuildConfig.VERSION_NAME}", onClick = { nav.push(Screen.About()) }) },
-        )
-    }
 
 }
 
@@ -512,12 +609,12 @@ private fun PixDialog(onDismiss: () -> Unit) {
 /** Grupo de lista: título + itens com cantos externos grandes e internos pequenos. */
 @Composable
 private fun Group(title: String, vararg rows: @Composable (Shape) -> Unit) {
-    Text(
+    if (title.isNotEmpty()) Text(
         title,
         style = MaterialTheme.typography.titleSmallEmphasized,
         color = MaterialTheme.colorScheme.primary,
         modifier = Modifier.padding(start = 28.dp, top = 20.dp, bottom = 8.dp),
-    )
+    ) else Spacer(Modifier.height(8.dp))
     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         rows.forEachIndexed { i, row -> row(groupShape(i, rows.size)) }
     }
@@ -564,6 +661,13 @@ private fun SettingRow(
         }
     }
 }
+
+/** Linha que abre outra tela: seta no fim. */
+@Composable
+private fun NavRow(shape: Shape, icon: ImageVector, title: String, subtitle: String, onClick: () -> Unit) =
+    SettingRow(shape, icon, title, subtitle, onClick = onClick, trailing = {
+        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    })
 
 /** Atalho: [SettingRow] com conteúdo embaixo (botões conectados). */
 @Composable

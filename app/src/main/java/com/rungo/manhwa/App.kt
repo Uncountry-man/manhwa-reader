@@ -36,6 +36,8 @@ class App : Application() {
         private set
     lateinit var downloads: com.rungo.manhwa.data.Downloads
         private set
+    lateinit var connectivity: com.rungo.manhwa.data.Connectivity
+        private set
     lateinit var crashes: com.rungo.manhwa.data.CrashReporter
         private set
 
@@ -49,6 +51,7 @@ class App : Application() {
             explicitNulls = false
         }
         network = NetworkHelper(this)
+        connectivity = com.rungo.manhwa.data.Connectivity(this)
 
         // O que as extensões pedem via Injekt (igual ao Mihon)
         Injekt.addSingleton<Application>(this)

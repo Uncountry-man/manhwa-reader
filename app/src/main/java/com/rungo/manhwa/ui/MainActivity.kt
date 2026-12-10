@@ -224,6 +224,7 @@ private fun NavHost(nav: Navigator, holder: SaveableStateHolder) {
                             is Screen.About -> AboutScreen()
                             is Screen.Downloads -> DownloadsScreen()
                             is Screen.VipPlans -> VipScreen()
+                            is Screen.Settings -> SettingsSectionScreen(screen.section)
                         }
                     }
                 }

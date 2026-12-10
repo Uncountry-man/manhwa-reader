@@ -40,6 +40,8 @@ sealed class Screen {
     class About : Screen()
     /** Fila de downloads e capítulos baixados. */
     class Downloads : Screen()
+    /** Uma seção de configurações (aberta por "Mais"). */
+    class Settings(val section: SettingsSection) : Screen()
     /** Planos do Komi VIP. */
     class VipPlans : Screen()
 }
