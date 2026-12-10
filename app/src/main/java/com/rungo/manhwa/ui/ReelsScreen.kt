@@ -75,6 +75,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.rungo.manhwa.App
+import com.rungo.manhwa.R
 import com.rungo.manhwa.data.MangaRef
 import com.rungo.manhwa.data.ManhwaFilter
 import com.rungo.manhwa.data.MetaCache
@@ -763,7 +764,10 @@ private fun ReelInfo(item: ReelItem, modifier: Modifier, dots: PagerState?) {
                 shapes = IconButtonDefaults.toggleableShapes(),
                 modifier = Modifier.size(48.dp),
             ) {
-                Icon(if (isFav) Icons.Default.Favorite else Icons.Default.FavoriteBorder, if (isFav) "Desfavoritar" else "Favoritar")
+                Icon(
+                    painter = rememberReversibleIconPainter(R.drawable.animated_favorite, isFav),
+                    contentDescription = if (isFav) "Desfavoritar" else "Favoritar",
+                )
             }
         }
     }
