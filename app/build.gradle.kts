@@ -120,4 +120,6 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.11.1")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.11.1")
     implementation("androidx.core:core-ktx:1.19.1")
+    // lembretes de leitura locais (acorda de hora em hora; ver data/Reminders.kt)
+    implementation("androidx.work:work-runtime-ktx:2.12.0")
 }

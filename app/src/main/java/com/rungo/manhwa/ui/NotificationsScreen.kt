@@ -62,6 +62,8 @@ fun NotificationsScreen() {
     val unread by Inbox.unread.collectAsState()
     var onlyUnread by rememberSaveable { mutableStateOf(false) }
     var confirmClear by remember { mutableStateOf(false) }
+    var showReminders by remember { mutableStateOf(false) }
+    if (showReminders) ReminderSettingsSheet(onDismiss = { showReminders = false })
 
     if (confirmClear) AlertDialog(
         onDismissRequest = { confirmClear = false },
@@ -82,6 +84,7 @@ fun NotificationsScreen() {
                 style = MaterialTheme.typography.titleLargeEmphasized,
                 modifier = Modifier.padding(start = 4.dp).weight(1f),
             )
+            IconButton(onClick = { showReminders = true }) { Icon(TuneIcon, "Lembretes de leitura") }
             if (unread > 0) IconButton(onClick = { Inbox.markAllRead() }) { Icon(DoneAllIcon, "Marcar todas como lidas") }
             if (items.isNotEmpty()) IconButton(onClick = { confirmClear = true }) { Icon(DeleteIcon, "Apagar todas") }
         }
@@ -237,5 +240,60 @@ private fun NoticeRow(n: Notice, shape: androidx.compose.ui.graphics.Shape, modi
                 onClick = { Inbox.delete(n.id); menu = false },
             )
         }
+    }
+}
+
+/** Ajustes dos lembretes locais (sem Firebase): liga/desliga cada tipo. */
+@Composable
+private fun ReminderSettingsSheet(onDismiss: () -> Unit) {
+    val ctx = LocalContext.current
+    val p by com.rungo.manhwa.data.Reminders.settings.collectAsState()
+    val update = com.rungo.manhwa.data.Reminders::update
+    androidx.compose.material3.ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+    ) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 24.dp)) {
+            Text("Lembretes de leitura", style = MaterialTheme.typography.headlineSmallEmphasized)
+            Text(
+                "No máximo 1 por dia, nunca entre 22h e 9h e nunca com o app aberto.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 4.dp, bottom = 16.dp),
+            )
+            ReminderSwitch(NotificationsIcon, "Lembretes", "Liga ou desliga todos", p.enabled) { update(p.copy(enabled = it)) }
+            ReminderSwitch(FireIcon, "Sequência em risco", "À noite, só se a sequência (3+ dias) for zerar hoje", p.streak, p.enabled) { update(p.copy(streak = it)) }
+            ReminderSwitch(BookOpenIcon, "Voltar a ler", "Depois de 3, 7 e 21 dias sem ler; depois para", p.comeback, p.enabled) { update(p.copy(comeback = it)) }
+            ReminderSwitch(StatsIcon, "Resumo da semana", "Domingo à noite, se você leu na semana", p.weekly, p.enabled) { update(p.copy(weekly = it)) }
+            androidx.compose.material3.OutlinedButton(
+                onClick = {
+                    if (!com.rungo.manhwa.data.Reminders.preview(ctx)) {
+                        android.widget.Toast.makeText(ctx, "Leia alguma obra primeiro (ou permita notificações)", android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                },
+                modifier = Modifier.padding(top = 8.dp),
+            ) { Text("Mandar um exemplo agora") }
+        }
+    }
+}
+
+@Composable
+private fun ReminderSwitch(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    enabled: Boolean = true,
+    onChange: (Boolean) -> Unit,
+) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(icon, null, tint = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline)
+        Spacer(Modifier.width(16.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleMedium, color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline)
+            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        androidx.compose.material3.Switch(checked = checked && enabled, onCheckedChange = onChange, enabled = enabled)
     }
 }

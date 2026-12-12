@@ -238,7 +238,7 @@ object Widgets {
     }
 
     /** [chapterUrl] != null → abre o leitor nesse capítulo (com o Detalhe por baixo); senão, só o Detalhe. */
-    private fun openManga(context: Context, manga: MangaRef, chapterUrl: String?, code: Int): PendingIntent {
+    fun openManga(context: Context, manga: MangaRef, chapterUrl: String?, code: Int): PendingIntent {
         val i = Intent(context, AppActivity::class.java).apply {
             action = ACTION_OPEN
             // data única: impede o sistema de reaproveitar o PendingIntent de outra obra

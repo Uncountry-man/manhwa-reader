@@ -81,6 +81,7 @@ open class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) com.rungo.manhwa.widget.Widgets.handle(intent)
         // toque numa notificação com link (app estava fechado): abre o link
         if (savedInstanceState == null) com.rungo.manhwa.data.Push.handleTap(this, intent)
+        if (savedInstanceState == null) com.rungo.manhwa.data.Reminders.handleTap(intent)
         enableEdgeToEdge()
         setContent {
             AppTheme {
@@ -95,10 +96,31 @@ open class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         com.rungo.manhwa.widget.Widgets.handle(intent)
         com.rungo.manhwa.data.Push.handleTap(this, intent)
+        com.rungo.manhwa.data.Reminders.handleTap(intent)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        com.rungo.manhwa.data.Reminders.foreground = true
+    }
+
+    override fun onPause() {
+        super.onPause()
+        com.rungo.manhwa.data.Reminders.foreground = false
     }
 }
 
 /** Toque numa notificação sem link: abre Mais → Notificações. */
+@Composable
+private fun ReminderTapEffect(nav: Navigator) {
+    val open by com.rungo.manhwa.data.Reminders.openStats.collectAsState()
+    LaunchedEffect(open) {
+        if (!open) return@LaunchedEffect
+        com.rungo.manhwa.data.Reminders.openStats.value = false
+        if (nav.current !is Screen.Stats) nav.push(Screen.Stats())
+    }
+}
+
 @Composable
 private fun NoticeTapEffect(nav: Navigator) {
     val open by com.rungo.manhwa.data.Push.openInbox.collectAsState()
@@ -182,6 +204,7 @@ private fun AppRoot() {
                 WidgetLinkEffect(nav)
                 NotificationPermissionEffect()
                 NoticeTapEffect(nav)
+                ReminderTapEffect(nav)
                 AchievementToast()
                 UpdatePrompt()
                 CrashPrompt()
