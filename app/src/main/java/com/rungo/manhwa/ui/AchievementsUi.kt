@@ -85,10 +85,10 @@ fun Kind.icon(): ImageVector = when (this) {
 fun Medal(def: Achievements.Def, unlocked: Boolean, progress: Float, size: Dp = 56.dp) {
     val c = MaterialTheme.colorScheme
     Box(Modifier.size(size), contentAlignment = Alignment.Center) {
-        if (!unlocked) CircularProgressIndicator(
-            progress = { progress },
+        CircularProgressIndicator(
+            progress = { if (unlocked) 1f else progress },
             modifier = Modifier.fillMaxSize(),
-            color = def.tier.color().copy(alpha = 0.8f),
+            color = if (unlocked) def.tier.color() else def.tier.color().copy(alpha = 0.8f),
             trackColor = c.surfaceContainerHighest,
             strokeWidth = 3.dp,
             gapSize = 0.dp,
@@ -97,7 +97,7 @@ fun Medal(def: Achievements.Def, unlocked: Boolean, progress: Float, size: Dp = 
         Box(
             Modifier.size(inner).clip(CircleShape)
                 .background(if (unlocked) def.tier.color() else c.surfaceContainerHigh)
-                .then(if (unlocked) Modifier.border(2.dp, Color.White.copy(alpha = 0.5f), CircleShape) else Modifier),
+                ,
             contentAlignment = Alignment.Center,
         ) {
             Icon(
@@ -118,6 +118,7 @@ fun AchievementsSection() {
     val streak by Stats.streak.collectAsState()
     val ctx = remember(data, streak) { Achievements.ctx() }
     var open by remember { mutableStateOf<Achievements.Def?>(null) }
+    var all by remember { mutableStateOf(false) }
     val defs = Achievements.all.sortedWith(compareByDescending<Achievements.Def> { it.id in unlocked }.thenBy { -(it.value(ctx).toFloat() / it.target) })
 
     open?.let { d ->
@@ -147,14 +148,9 @@ fun AchievementsSection() {
         )
     }
 
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(MaterialTheme.colorScheme.surfaceContainer).padding(16.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Conquistas", style = MaterialTheme.typography.titleMediumEmphasized, modifier = Modifier.weight(1f))
-            Text("${unlocked.size} de ${Achievements.all.size}", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        Spacer(Modifier.height(12.dp))
-        defs.chunked(4).forEach { row ->
-            Row(Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
+    StatsCard("Conquistas", trailing = "${unlocked.size} de ${Achievements.all.size}") {
+        (if (all) defs else defs.take(8)).chunked(4).forEach { row ->
+            Row(Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
                 row.forEach { d ->
                     val done = d.id in unlocked
                     Column(
@@ -165,7 +161,7 @@ fun AchievementsSection() {
                         Spacer(Modifier.height(6.dp))
                         Text(
                             d.title, style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center,
-                            maxLines = 2, overflow = TextOverflow.Ellipsis,
+                            minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis,
                             color = if (done) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(horizontal = 2.dp),
                         )
@@ -173,6 +169,9 @@ fun AchievementsSection() {
                 }
                 repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
             }
+        }
+        TextButton(onClick = { all = !all }, modifier = Modifier.fillMaxWidth().height(40.dp)) {
+            Text(if (all) "Mostrar menos" else "Ver todas as ${Achievements.all.size}")
         }
     }
 }
