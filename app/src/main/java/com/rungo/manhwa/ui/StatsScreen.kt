@@ -71,8 +71,8 @@ fun StatsScreen() {
             Text("Estatísticas", style = MaterialTheme.typography.titleLargeEmphasized, modifier = Modifier.padding(start = 4.dp))
         }
         Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).centeredMaxWidth()
-                .padding(horizontal = 16.dp).padding(bottom = 24.dp),
+            Modifier.fillMaxSize().pane().verticalScroll(rememberScrollState()).centeredMaxWidth()
+                .padding(horizontal = 16.dp).padding(top = 16.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             StreakHero(streak)

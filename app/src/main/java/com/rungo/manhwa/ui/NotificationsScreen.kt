@@ -89,6 +89,8 @@ fun NotificationsScreen() {
             if (items.isNotEmpty()) IconButton(onClick = { confirmClear = true }) { Icon(DeleteIcon, "Apagar todas") }
         }
 
+        Pane {
+        Spacer(Modifier.height(12.dp))
         if (items.isEmpty()) {
             EmptyBox(
                 "Nenhuma notificação ainda.\nNovidades e avisos do Komi aparecem aqui.",
@@ -129,6 +131,7 @@ fun NotificationsScreen() {
             }
         }
         Spacer(Modifier.navigationBarsPadding())
+        }
     }
 }
 

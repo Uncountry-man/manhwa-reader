@@ -351,7 +351,7 @@ fun FeedTab(onOpenSources: () -> Unit) {
     LaunchedEffect(Unit) { kotlinx.coroutines.delay(1500); GenreArt.preload() }
     // a barra só abre a tela de busca (com as categorias); a digitação acontece lá
     SearchLauncher(onClick = { nav.push(Screen.Search()) }, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
-    FeedGrid(state, continueItems, pt)
+    Pane { FeedGrid(state, continueItems, pt) }
 }
 
 /** Grade infinita de um [FeedState] (Início e tela de gênero), com puxar para atualizar. */

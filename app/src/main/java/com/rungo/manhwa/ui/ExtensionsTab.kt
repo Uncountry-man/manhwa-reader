@@ -68,7 +68,7 @@ fun ExtensionsScreen() {
                 },
             )
         },
-    ) { pad -> Column(Modifier.padding(pad).fillMaxSize()) { ExtensionsTab() } }
+    ) { pad -> Column(Modifier.padding(pad).fillMaxSize().pane()) { ExtensionsTab() } }
 }
 
 @Composable

@@ -97,8 +97,8 @@ fun MoreTab(onOpenSources: () -> Unit) {
     if (showPix) PixDialog(onDismiss = { showPix = false })
     fun open(s: SettingsSection) = nav.push(Screen.Settings(s))
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).centeredMaxWidth().padding(bottom = 24.dp)) {
-        ScreenTitle("Mais")
+    ScreenTitle("Mais")
+    Column(Modifier.fillMaxSize().pane().verticalScroll(rememberScrollState()).centeredMaxWidth().padding(top = 8.dp, bottom = 24.dp)) {
 
         VipBanner(onClick = { nav.push(Screen.VipPlans()) })
 
@@ -205,8 +205,8 @@ fun SettingsSectionScreen(section: SettingsSection) {
             Text(section.title, style = MaterialTheme.typography.titleLargeEmphasized, modifier = Modifier.padding(start = 4.dp))
         }
         Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).centeredMaxWidth()
-                .navigationBarsPadding().padding(bottom = 24.dp),
+            Modifier.fillMaxSize().pane().verticalScroll(rememberScrollState()).centeredMaxWidth()
+                .navigationBarsPadding().padding(top = 8.dp, bottom = 24.dp),
         ) {
             when (section) {
                 SettingsSection.Appearance -> AppearanceSettings()

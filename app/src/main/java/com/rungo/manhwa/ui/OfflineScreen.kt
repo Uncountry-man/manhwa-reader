@@ -62,6 +62,7 @@ fun OfflineTab(onOpenLibrary: () -> Unit) {
     val mangas = remember(downloaded) { downloads.mangas().sortedBy { it.title.lowercase() } }
 
     ScreenTitle("Baixados")
+    Pane {
     OfflineBanner()
     if (mangas.isEmpty()) {
         EmptyBox(
@@ -84,5 +85,5 @@ fun OfflineTab(onOpenLibrary: () -> Unit) {
                 nav.push(Screen.Detail(m, key))
             }
         }
-    }
+    }    }
 }

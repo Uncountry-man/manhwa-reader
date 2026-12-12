@@ -370,6 +370,7 @@ private fun SourcesTab(onBack: () -> Unit, onOpenExtensions: () -> Unit) {
             )
         }
     }
+    Pane {
     InstallBanner()
     if (all.isEmpty()) {
         NoSourcesState(onOpenExtensions)
@@ -416,6 +417,7 @@ private fun SourcesTab(onBack: () -> Unit, onOpenExtensions: () -> Unit) {
                 )
             }
         }
+    }
     }
 }
 
@@ -519,6 +521,8 @@ private fun LibraryTab(onExplore: () -> Unit) {
             }
         }
     }
+    Spacer(Modifier.height(8.dp))
+    Pane {
     if (!online) OfflineBanner()
     if (list.isEmpty()) {
         when {
@@ -586,6 +590,7 @@ private fun LibraryTab(onExplore: () -> Unit) {
                 }
             }
         }
+    }
     }
 
     if (manage) ManageCategoriesSheet(onDismiss = { manage = false })

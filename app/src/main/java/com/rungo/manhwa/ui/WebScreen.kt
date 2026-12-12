@@ -95,7 +95,7 @@ fun WebScreen(url: String, sourceId: Long?) {
             )
         },
     ) { pad ->
-        Column(Modifier.padding(pad).fillMaxSize()) {
+        Column(Modifier.padding(pad).fillMaxSize().pane()) {
             if (loading) androidx.compose.material3.LinearWavyProgressIndicator(Modifier.fillMaxWidth())
             Text(
                 if (passed) "Verificação concluída! Voltando para o app…"

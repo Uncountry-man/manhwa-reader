@@ -272,7 +272,7 @@ fun GenreScreen(genre: Genre) {
             )
         },
     ) { pad ->
-        Box(Modifier.padding(top = pad.calculateTopPadding()).fillMaxSize()) {
+        Box(Modifier.padding(top = pad.calculateTopPadding()).fillMaxSize().pane()) {
             FeedGrid(state, pt = pt)
         }
     }

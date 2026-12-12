@@ -170,7 +170,7 @@ fun MigrateScreen(state: MigrateState) {
             compareBy<SearchRow>({ if (it.items.isNotEmpty()) 0 else if (it.loading) 1 else 2 })
                 .thenBy { r -> r.items.firstOrNull()?.let { titleDistance(state.query, it.title) } ?: 99 },
         )
-        LazyColumn(Modifier.padding(pad).fillMaxSize().centeredMaxWidth(), contentPadding = PaddingValues(bottom = 24.dp)) {
+        LazyColumn(Modifier.padding(pad).fillMaxSize().pane().centeredMaxWidth(), contentPadding = PaddingValues(bottom = 24.dp)) {
             item(key = "query") {
                 OutlinedTextField(
                     value = state.query,

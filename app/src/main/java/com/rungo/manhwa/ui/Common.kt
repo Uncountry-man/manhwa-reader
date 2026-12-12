@@ -271,6 +271,19 @@ fun groupShape(index: Int, count: Int, outer: Dp = 24.dp, inner: Dp = 6.dp): Sha
     else -> RoundedCornerShape(inner)
 }
 
+/** Cantos arredondados no topo do conteúdo, separando-o da barra superior. */
+val PaneShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+
+/** Fundo do painel de conteúdo (abaixo da barra superior), com os cantos de cima arredondados. */
+@Composable
+fun Modifier.pane(): Modifier = this.clip(PaneShape).background(MaterialTheme.colorScheme.surfaceContainerLow)
+
+/** Painel de conteúdo de tela inteira com os cantos de cima arredondados. */
+@Composable
+inline fun Pane(modifier: Modifier = Modifier, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+    Column(modifier.fillMaxSize().pane(), content = content)
+}
+
 /** Título grande "emphasized" das abas. */
 @Composable
 fun ScreenTitle(text: String, modifier: Modifier = Modifier) {

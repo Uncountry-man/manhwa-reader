@@ -79,6 +79,8 @@ fun DownloadsScreen() {
                 }
             }
         }
+        Pane {
+        Spacer(Modifier.height(8.dp))
         if (queue.isEmpty() && mangas.isEmpty()) {
             EmptyBox(
                 "Nenhum capítulo baixado.\nNa página da obra, toque no ícone de download do capítulo ou em \"Baixar capítulos\".",
@@ -179,6 +181,7 @@ fun DownloadsScreen() {
                     }
                 }
             }
+        }
         }
     }
     deleting?.let { m ->

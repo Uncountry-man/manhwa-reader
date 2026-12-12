@@ -155,7 +155,7 @@ fun BrowseScreen(state: BrowseState) {
             )
         },
     ) { pad ->
-        Column(Modifier.padding(pad).fillMaxSize()) {
+        Column(Modifier.padding(pad).fillMaxSize().pane()) {
             PillSearchField(
                 value = state.query,
                 onValueChange = { state.query = it },
@@ -262,7 +262,7 @@ fun GlobalSearchScreen(state: GlobalSearchState) {
         },
     ) { pad ->
         val sorted = state.rows.sortedBy { if (it.items.isNotEmpty()) 0 else if (it.loading) 1 else 2 }
-        Column(Modifier.padding(pad).fillMaxSize().verticalScroll(rememberScrollState())) {
+        Column(Modifier.padding(pad).fillMaxSize().pane().verticalScroll(rememberScrollState())) {
             sorted.forEach { row ->
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(row.source.name, style = MaterialTheme.typography.titleMediumEmphasized, modifier = Modifier.weight(1f))
