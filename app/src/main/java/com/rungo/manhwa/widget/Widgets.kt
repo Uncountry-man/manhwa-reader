@@ -58,7 +58,9 @@ object Widgets {
     fun observe(app: App) {
         val lib = app.library
         scope.launch {
-            combine(lib.history, lib.favorites, lib.read) { h, f, r -> Triple(h.firstOrNull(), f.take(LIBRARY_SLOTS), h.firstOrNull()?.let { r[it.key] }) }
+            combine(lib.history, lib.favorites, lib.read, com.rungo.manhwa.data.Stats.streak) { h, f, r, st ->
+                listOf(h.firstOrNull(), f.take(LIBRARY_SLOTS), h.firstOrNull()?.let { r[it.key] }, st.current, st.readToday)
+            }
                 .drop(1)
                 .debounce(800)
                 .collect { updateAll(app) }
@@ -134,6 +136,19 @@ object Widgets {
         rv.setViewVisibility(R.id.w_empty, View.GONE)
         rv.setTextViewText(R.id.w_title, d.manga.title)
         rv.setTextViewText(R.id.w_chapter, d.chapter)
+        // sequência de dias: laranja se já leu hoje; neutra se ainda falta ler para não perder
+        val st = com.rungo.manhwa.data.StreakCalc.compute(
+            com.rungo.manhwa.data.Stats.readDays(com.rungo.manhwa.data.Stats.data.value), java.time.LocalDate.now(),
+        )
+        if (st.current > 0) {
+            rv.setViewVisibility(R.id.w_streak, View.VISIBLE)
+            rv.setTextViewText(R.id.w_streak, "🔥 ${st.current}")
+            rv.setInt(R.id.w_streak, "setBackgroundResource", if (st.readToday) R.drawable.widget_button_bg else R.drawable.widget_count_bg)
+            rv.setTextColor(R.id.w_streak, context.getColor(if (st.readToday) R.color.widget_on_accent else R.color.widget_on_bg_variant))
+            rv.setContentDescription(R.id.w_streak, "${st.current} dias seguidos lendo" + if (st.readToday) "" else ", leia hoje para continuar")
+        } else {
+            rv.setViewVisibility(R.id.w_streak, View.GONE)
+        }
         if (d.cover != null) rv.setImageViewBitmap(R.id.w_cover, d.cover)
         else rv.setImageViewResource(R.id.w_cover, R.drawable.widget_cover_placeholder)
         rv.setOnClickPendingIntent(R.id.w_root, d.open)

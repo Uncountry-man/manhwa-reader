@@ -77,6 +77,7 @@ fun StatsScreen() {
         ) {
             StreakHero(streak)
             Totals(data, today)
+            AchievementsSection()
             Card("Últimos 7 dias") { WeekBars(data, today) }
             Card("Calendário de leitura") { Heatmap(data, streak, today) }
             TopMangas(data, onOpen = { nav.push(Screen.Detail(it)) })

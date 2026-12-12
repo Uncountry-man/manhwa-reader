@@ -182,6 +182,7 @@ private fun AppRoot() {
                 WidgetLinkEffect(nav)
                 NotificationPermissionEffect()
                 NoticeTapEffect(nav)
+                AchievementToast()
                 UpdatePrompt()
                 CrashPrompt()
             }

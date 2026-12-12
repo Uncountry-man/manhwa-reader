@@ -79,6 +79,7 @@ class App : Application() {
         }
         library = Library(this, json)
         com.rungo.manhwa.data.Stats.init(this, library)
+        com.rungo.manhwa.data.Achievements.init(this, library)
         images = ImageLoader(this, network)
         com.rungo.manhwa.data.MetaCache.init(this)
         com.rungo.manhwa.data.SeenHistory.init(this)
