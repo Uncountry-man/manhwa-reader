@@ -288,6 +288,7 @@ private fun NavHost(nav: Navigator, holder: SaveableStateHolder) {
                             is Screen.VipPlans -> VipScreen()
                             is Screen.Settings -> SettingsSectionScreen(screen.section)
                             is Screen.Notifications -> NotificationsScreen()
+                            is Screen.Stats -> StatsScreen()
                         }
                     }
                 }

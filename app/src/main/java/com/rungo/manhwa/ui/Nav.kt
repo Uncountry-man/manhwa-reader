@@ -44,6 +44,8 @@ sealed class Screen {
     class Settings(val section: SettingsSection) : Screen()
     /** Mais → Notificações (avisos recebidos, lidas e não lidas). */
     class Notifications : Screen()
+    /** Mais → Estatísticas (sequência, tempo, calendário de leitura). */
+    class Stats : Screen()
     /** Planos do Komi VIP. */
     class VipPlans : Screen()
 }

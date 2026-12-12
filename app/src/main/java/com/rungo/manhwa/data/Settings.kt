@@ -218,6 +218,15 @@ class Settings(context: Context) {
         _cropBorders.value = v
     }
 
+    /** Leitor: mostrar sequência e progresso do dia (fim do capítulo e aviso ao subir a sequência). */
+    private val _readerStats = MutableStateFlow(prefs.getBoolean("readerStats", true))
+    val readerStats: StateFlow<Boolean> = _readerStats.asStateFlow()
+
+    fun setReaderStats(v: Boolean) {
+        prefs.edit().putBoolean("readerStats", v).apply()
+        _readerStats.value = v
+    }
+
     /** Leitor: manter a tela ligada enquanto lê. */
     private val _readerKeepOn = MutableStateFlow(prefs.getBoolean("readerKeepOn", true))
     val readerKeepOn: StateFlow<Boolean> = _readerKeepOn.asStateFlow()

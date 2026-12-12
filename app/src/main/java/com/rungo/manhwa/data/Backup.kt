@@ -49,7 +49,7 @@ object Backup {
     /** Configurações que vão junto no backup (as de idioma/+18 ficam de fora: refazem a instalação de fontes). */
     private val SETTING_KEYS = listOf(
         "palette", "themeMode", "readerMode", "readerRotation", "cropBorders", "gridCols", "oldestFirst",
-        "readerKeepOn", "readerBrightness", "readerFilter", "readerAutoSpeed",
+        "readerKeepOn", "readerBrightness", "readerFilter", "readerAutoSpeed", "readerStats",
     )
 
     fun fileName(): String = "manhwa-reader-" + java.text.SimpleDateFormat("yyyy-MM-dd_HH-mm", java.util.Locale.US).format(java.util.Date()) + ".json"
@@ -119,6 +119,7 @@ object Backup {
         s["readerBrightness"]?.toFloatOrNull()?.let { st.setReaderBrightness(it) }
         s["readerFilter"]?.toFloatOrNull()?.let { st.setReaderFilter(it) }
         s["readerAutoSpeed"]?.toIntOrNull()?.let { st.setReaderAutoSpeed(it) }
+        s["readerStats"]?.toBooleanStrictOrNull()?.let { st.setReaderStats(it) }
     }
 
     /** Converte o backup do Mihon: favoritos, lidos, onde parou, histórico e categorias. */

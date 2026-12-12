@@ -92,6 +92,8 @@ fun MoreTab(onOpenSources: () -> Unit) {
     val updater = App.instance.updater
     val updState by updater.state.collectAsState()
     val unreadNotices by com.rungo.manhwa.data.Inbox.unread.collectAsState()
+    val streak by com.rungo.manhwa.data.Stats.streak.collectAsState()
+    val todayChapters = com.rungo.manhwa.data.Stats.data.collectAsState().value.days[java.time.LocalDate.now().toString()]?.chapters ?: 0
     if (showPix) PixDialog(onDismiss = { showPix = false })
     fun open(s: SettingsSection) = nav.push(Screen.Settings(s))
 
@@ -99,6 +101,29 @@ fun MoreTab(onOpenSources: () -> Unit) {
         ScreenTitle("Mais")
 
         VipBanner(onClick = { nav.push(Screen.VipPlans()) })
+
+        Group(
+            "Você",
+            { shape ->
+                SettingRow(
+                    shape, StatsIcon, "Estatísticas",
+                    buildString {
+                        append(if (streak.current > 0) "${streak.current} ${if (streak.current == 1) "dia seguido" else "dias seguidos"}" else "Sequência, tempo e calendário de leitura")
+                        if (todayChapters > 0) append(" · $todayChapters hoje")
+                    },
+                    onClick = { nav.push(Screen.Stats()) },
+                    trailing = {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            if (streak.current > 0) {
+                                Icon(FireIcon, null, tint = if (streak.readToday) androidx.compose.ui.graphics.Color(0xFFFF7A1A) else MaterialTheme.colorScheme.outline, modifier = Modifier.size(20.dp))
+                                Text("${streak.current}", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = 2.dp))
+                            }
+                            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    },
+                )
+            },
+        )
 
         Group(
             "Configurações",

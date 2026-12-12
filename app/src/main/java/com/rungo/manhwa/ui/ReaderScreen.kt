@@ -353,6 +353,7 @@ fun ReaderScreen(manga: MangaRef, startChapterUrl: String) {
                 )
             }
         }
+        StreakCelebration(Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 72.dp))
         if (load !is ChapterLoad.Ok) {
             IconButton(onClick = { nav.pop() }, modifier = Modifier.statusBarsPadding()) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, "Voltar", tint = Color.White)
@@ -677,6 +678,7 @@ private fun ChapterReader(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text("Fim de: ${chapter.name}", color = Color.White, textAlign = TextAlign.Center, style = MaterialTheme.typography.titleMediumEmphasized)
+                ChapterRecap()
                 if (nextChapter != null && !paged) {
                     Text(
                         "Continue arrastando para o próximo capítulo",
@@ -1310,6 +1312,22 @@ private fun ReaderSettingsSheet(onDismiss: () -> Unit) {
             )
             Spacer(Modifier.height(12.dp))
 
+            val showStats by settings.readerStats.collectAsState()
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(FireIcon, null, tint = MaterialTheme.colorScheme.primary)
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("Mostrar sequência e progresso", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        "No fim do capítulo e quando a sequência de dias sobe",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                androidx.compose.material3.Switch(checked = showStats, onCheckedChange = { settings.setReaderStats(it) })
+            }
+            Spacer(Modifier.height(12.dp))
+
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(LightbulbIcon, null, tint = MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.width(12.dp))
@@ -1334,5 +1352,112 @@ private fun SettingHeader(icon: ImageVector, title: String, value: String) {
         Spacer(Modifier.width(12.dp))
         Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
         Text(value, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** Fim do capítulo: "🔥 5 dias seguidos · 12 capítulos hoje · 40 min hoje". */
+@Composable
+private fun ChapterRecap() {
+    val enabled by App.instance.settings.readerStats.collectAsState()
+    if (!enabled) return
+    val data by com.rungo.manhwa.data.Stats.data.collectAsState()
+    val streak by com.rungo.manhwa.data.Stats.streak.collectAsState()
+    val today = data.days[java.time.LocalDate.now().toString()] ?: return
+    if (today.chapters == 0) return
+    Row(
+        Modifier
+            .padding(top = 14.dp)
+            .clip(androidx.compose.foundation.shape.RoundedCornerShape(50))
+            .background(Color.White.copy(alpha = 0.08f))
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (streak.current > 0) {
+            Icon(FireIcon, null, tint = Color(0xFFFF8A3D), modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(4.dp))
+            Text(
+                if (streak.current == 1) "1 dia" else "${streak.current} dias",
+                color = Color.White, style = MaterialTheme.typography.labelLarge,
+            )
+            Text("  ·  ", color = Color.Gray, style = MaterialTheme.typography.labelLarge)
+        }
+        Text(
+            buildString {
+                append(if (today.chapters == 1) "1 capítulo hoje" else "${today.chapters} capítulos hoje")
+                if (today.seconds >= 60) append("  ·  ").append(formatReadTime(today.seconds))
+            },
+            color = Color.LightGray, style = MaterialTheme.typography.labelLarge,
+        )
+    }
+}
+
+/**
+ * Aviso que desce no topo do leitor quando a sequência sobe (primeiro capítulo do dia)
+ * ou bate o recorde. Some sozinho.
+ */
+@Composable
+private fun StreakCelebration(modifier: Modifier = Modifier) {
+    val enabled by App.instance.settings.readerStats.collectAsState()
+    val streak by com.rungo.manhwa.data.Stats.streak.collectAsState()
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+    var prev by remember { mutableStateOf(streak) }
+    var message by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var visible by remember { mutableStateOf(false) }
+    LaunchedEffect(streak) {
+        val p = prev
+        prev = streak
+        if (!enabled || !streak.readToday || streak.current <= p.current) return@LaunchedEffect
+        message = when {
+            streak.current == 1 -> "Sequência começou!" to "Leia amanhã para chegar a 2 dias"
+            streak.current > p.best -> "Novo recorde: ${streak.current} dias!" to "Sua maior sequência até agora"
+            else -> "${streak.current} dias seguidos!" to "Recorde: ${streak.best} dias"
+        }
+        haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.Confirm)
+        visible = true
+        delay(3_500)
+        visible = false
+    }
+    androidx.compose.animation.AnimatedVisibility(
+        visible = visible,
+        modifier = modifier,
+        enter = androidx.compose.animation.slideInVertically { -it } + androidx.compose.animation.fadeIn() +
+            androidx.compose.animation.scaleIn(initialScale = 0.8f),
+        exit = androidx.compose.animation.slideOutVertically { -it } + androidx.compose.animation.fadeOut(),
+    ) {
+        val (title, sub) = message ?: return@AnimatedVisibility
+        val pulse = remember { androidx.compose.animation.core.Animatable(0.6f) }
+        LaunchedEffect(Unit) {
+            pulse.animateTo(1.25f, androidx.compose.animation.core.tween(220))
+            pulse.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.4f))
+        }
+        Row(
+            Modifier
+                .padding(horizontal = 24.dp)
+                .clip(androidx.compose.foundation.shape.RoundedCornerShape(28.dp))
+                .background(MaterialTheme.colorScheme.tertiaryContainer)
+                .padding(start = 14.dp, end = 20.dp, top = 10.dp, bottom = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                FireIcon, null, tint = Color(0xFFFF7A1A),
+                modifier = Modifier.size(32.dp).graphicsLayer { scaleX = pulse.value; scaleY = pulse.value },
+            )
+            Spacer(Modifier.width(10.dp))
+            Column {
+                Text(title, style = MaterialTheme.typography.titleMediumEmphasized, color = MaterialTheme.colorScheme.onTertiaryContainer)
+                Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.8f))
+            }
+        }
+    }
+}
+
+/** "45 min", "2 h 10 min", "menos de 1 min". */
+fun formatReadTime(seconds: Long): String {
+    val m = seconds / 60
+    return when {
+        m < 1 -> "menos de 1 min"
+        m < 60 -> "$m min"
+        m % 60 == 0L -> "${m / 60} h"
+        else -> "${m / 60} h ${m % 60} min"
     }
 }
