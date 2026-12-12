@@ -15,3 +15,6 @@ keystore.properties
 
 # chave privada que gera os códigos VIP (NUNCA publicar)
 vip-key.pem
+
+# config do Firebase (chave de API do app; cópia em ~/komi-chave-backup)
+app/google-services.json

@@ -42,6 +42,8 @@ sealed class Screen {
     class Downloads : Screen()
     /** Uma seção de configurações (aberta por "Mais"). */
     class Settings(val section: SettingsSection) : Screen()
+    /** Mais → Notificações (avisos recebidos, lidas e não lidas). */
+    class Notifications : Screen()
     /** Planos do Komi VIP. */
     class VipPlans : Screen()
 }

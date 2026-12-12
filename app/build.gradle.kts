@@ -4,6 +4,8 @@ plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
     id("org.jetbrains.kotlin.plugin.serialization")
+    // Firebase (notificações): lê app/google-services.json
+    id("com.google.gms.google-services")
 }
 
 android {
@@ -97,6 +99,10 @@ dependencies {
     implementation("org.jspecify:jspecify:1.0.1")
     // Decodificador AVIF/JXL/HEIF (o mesmo do Mihon); algumas extensões usam
     implementation("ca.mpreg:imagedecoder:18")
+
+    // Notificações para todos (Firebase Cloud Messaging, tópico "todos")
+    implementation(platform("com.google.firebase:firebase-bom:35.3.0"))
+    implementation("com.google.firebase:firebase-messaging")
 
     // QR Code do Pix (Komi VIP)
     implementation("com.google.zxing:core:3.5.3")

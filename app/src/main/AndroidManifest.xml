@@ -75,6 +75,24 @@
             android:name=".data.InstallReceiver"
             android:exported="false" />
 
+        <!-- Avisos para todos (Firebase Cloud Messaging, tópico "todos") -->
+        <service
+            android:name=".data.PushService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_notification" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_color"
+            android:resource="@color/widget_accent" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="avisos" />
+
         <!-- Widgets da tela inicial -->
         <receiver
             android:name=".widget.ContinueWidget"

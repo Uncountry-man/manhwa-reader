@@ -79,6 +79,8 @@ open class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         // toque num widget da tela inicial (só na primeira criação: recriar não reabre a obra)
         if (savedInstanceState == null) com.rungo.manhwa.widget.Widgets.handle(intent)
+        // toque numa notificação com link (app estava fechado): abre o link
+        if (savedInstanceState == null) com.rungo.manhwa.data.Push.handleTap(this, intent)
         enableEdgeToEdge()
         setContent {
             AppTheme {
@@ -92,6 +94,33 @@ open class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         com.rungo.manhwa.widget.Widgets.handle(intent)
+        com.rungo.manhwa.data.Push.handleTap(this, intent)
+    }
+}
+
+/** Toque numa notificação sem link: abre Mais → Notificações. */
+@Composable
+private fun NoticeTapEffect(nav: Navigator) {
+    val open by com.rungo.manhwa.data.Push.openInbox.collectAsState()
+    LaunchedEffect(open) {
+        if (!open) return@LaunchedEffect
+        com.rungo.manhwa.data.Push.openInbox.value = false
+        if (nav.current !is Screen.Notifications) nav.push(Screen.Notifications())
+    }
+}
+
+/** Pede a permissão de notificação (Android 13+) uma vez, já dentro do app (depois das boas-vindas). */
+@Composable
+private fun NotificationPermissionEffect() {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val launcher = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
+    ) { }
+    LaunchedEffect(Unit) {
+        if (!com.rungo.manhwa.data.Push.shouldAskPermission(ctx)) return@LaunchedEffect
+        delay(1500) // deixa a Home aparecer antes do pedido
+        com.rungo.manhwa.data.Push.markPermissionAsked(ctx)
+        launcher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
     }
 }
 
@@ -151,6 +180,8 @@ private fun AppRoot() {
             else -> CompositionLocalProvider(LocalNav provides nav) {
                 NavHost(nav, holder)
                 WidgetLinkEffect(nav)
+                NotificationPermissionEffect()
+                NoticeTapEffect(nav)
                 UpdatePrompt()
                 CrashPrompt()
             }
@@ -256,6 +287,7 @@ private fun NavHost(nav: Navigator, holder: SaveableStateHolder) {
                             is Screen.Downloads -> DownloadsScreen()
                             is Screen.VipPlans -> VipScreen()
                             is Screen.Settings -> SettingsSectionScreen(screen.section)
+                            is Screen.Notifications -> NotificationsScreen()
                         }
                     }
                 }

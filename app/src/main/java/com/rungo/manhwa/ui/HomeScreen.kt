@@ -122,7 +122,7 @@ fun HomeScreen() {
                             ShortNavigationBarItem(
                                 selected = sel,
                                 onClick = { select(t) },
-                                icon = { NavTabIcon(t, sel) },
+                                icon = { MoreBadge(t) { NavTabIcon(t, sel) } },
                                 label = { Text(label) },
                             )
                         }
@@ -144,7 +144,7 @@ fun HomeScreen() {
                             NavigationRailItem(
                                 selected = sel,
                                 onClick = { select(t) },
-                                icon = { NavTabIcon(t, sel) },
+                                icon = { MoreBadge(t) { NavTabIcon(t, sel) } },
                                 label = { Text(label) },
                                 modifier = Modifier.padding(vertical = 6.dp),
                             )
@@ -642,5 +642,37 @@ fun langName(code: String): String = when (code) {
     "other" -> "Outro"
     else -> Locale.forLanguageTag(code).let { l ->
         l.getDisplayName(Locale.forLanguageTag("pt-BR")).replaceFirstChar { it.uppercase() }.ifBlank { code }
+    }
+}
+
+/**
+ * Ícone da aba "Mais": com notificação não lida, vira um sino (que balança quando chega uma nova)
+ * com o número de não lidas; sem notificação, volta ao ícone normal.
+ */
+@Composable
+private fun MoreBadge(tab: Int, icon: @Composable () -> Unit) {
+    if (tab != 3) return icon()
+    val unread by com.rungo.manhwa.data.Inbox.unread.collectAsState()
+    val ring = remember { androidx.compose.animation.core.Animatable(0f) }
+    var last by remember { mutableIntStateOf(unread) }
+    LaunchedEffect(unread) {
+        if (unread > last) {
+            // balanço do sino: vai e volta algumas vezes, diminuindo
+            for (a in listOf(18f, -16f, 12f, -9f, 5f, 0f)) ring.animateTo(a, androidx.compose.animation.core.tween(70))
+        }
+        last = unread
+    }
+    androidx.compose.animation.Crossfade(targetState = unread > 0, label = "moreIcon") { hasUnread ->
+        if (!hasUnread) icon() else androidx.compose.material3.BadgedBox(badge = {
+            androidx.compose.material3.Badge { Text(if (unread > 99) "99+" else "$unread") }
+        }) {
+            Icon(
+                NotificationsIcon, contentDescription = "$unread notificações não lidas",
+                modifier = Modifier.graphicsLayer {
+                    rotationZ = ring.value
+                    transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0.1f)
+                },
+            )
+        }
     }
 }

@@ -91,6 +91,7 @@ fun MoreTab(onOpenSources: () -> Unit) {
     var showPix by remember { mutableStateOf(false) }
     val updater = App.instance.updater
     val updState by updater.state.collectAsState()
+    val unreadNotices by com.rungo.manhwa.data.Inbox.unread.collectAsState()
     if (showPix) PixDialog(onDismiss = { showPix = false })
     fun open(s: SettingsSection) = nav.push(Screen.Settings(s))
 
@@ -127,6 +128,23 @@ fun MoreTab(onOpenSources: () -> Unit) {
 
         Group(
             "App",
+            { shape ->
+                SettingRow(
+                    shape, NotificationsIcon, "Notificações",
+                    when (unreadNotices) {
+                        0 -> "Novidades e avisos do Komi"
+                        1 -> "1 não lida"
+                        else -> "$unreadNotices não lidas"
+                    },
+                    onClick = { nav.push(Screen.Notifications()) },
+                    trailing = {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            if (unreadNotices > 0) androidx.compose.material3.Badge { Text(if (unreadNotices > 99) "99+" else "$unreadNotices") }
+                            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    },
+                )
+            },
             { shape ->
                 SettingRow(shape, Icons.Default.Favorite, "Apoie o projeto", "Doe qualquer valor via Pix", onClick = {
                     haptic.performHapticFeedback(HapticFeedbackType.ContextClick)

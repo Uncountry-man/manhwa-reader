@@ -92,6 +92,8 @@ class App : Application() {
         autoInstaller = AutoInstaller(extensions, settings).also { it.start() }
         updater = com.rungo.manhwa.data.Updater(this, network, json)
         downloads = com.rungo.manhwa.data.Downloads(this, json).also { it.init() }
+        // avisos para todos (Firebase): canal + inscrição no tópico "todos"
+        com.rungo.manhwa.data.Push.init(this)
         // widgets da tela inicial acompanham a biblioteca
         com.rungo.manhwa.widget.Widgets.observe(this)
     }
