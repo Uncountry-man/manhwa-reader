@@ -165,6 +165,9 @@ fun ReaderScreen(manga: MangaRef, startChapterUrl: String) {
     val crop by settings.cropBorders.collectAsState()
     // página atual por capítulo (só nesta sessão): mantém a posição ao trocar de modo ou recarregar
     val pageMemo = remember { HashMap<String, Pair<Int, Float>>() }
+    // última vez que a pessoa mexeu no leitor (para o tempo de leitura das estatísticas)
+    val lastActive = remember { longArrayOf(android.os.SystemClock.elapsedRealtime()) }
+    val touch = { lastActive[0] = android.os.SystemClock.elapsedRealtime() }
 
     // Tela ligada (opcional) + brilho próprio + modo imersivo
     val view = LocalView.current
@@ -271,6 +274,26 @@ fun ReaderScreen(manga: MangaRef, startChapterUrl: String) {
         }
     }
 
+    // Tempo de leitura: soma só com o leitor na frente, capítulo aberto e alguém mexendo (até 2 min parado)
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(manga.key) {
+        var last = android.os.SystemClock.elapsedRealtime()
+        fun tick() {
+            val now = android.os.SystemClock.elapsedRealtime()
+            val dt = ((now - last) / 1000).coerceIn(0, 30)
+            last = now
+            val active = autoPlay || now - lastActive[0] < 120_000
+            if (active && load is ChapterLoad.Ok && lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) {
+                com.rungo.manhwa.data.Stats.addTime(manga, dt)
+            }
+        }
+        try {
+            while (true) { delay(15_000); tick() }
+        } finally {
+            tick()
+        }
+    }
+
     val index = chapters.indexOfFirst { it.url == chapterUrl }
     val nextChapter = if (index > 0) chapters[index - 1] else null // lista vem do mais novo pro mais antigo
     val prevChapter = if (index >= 0 && index < chapters.lastIndex) chapters[index + 1] else null
@@ -301,16 +324,16 @@ fun ReaderScreen(manga: MangaRef, startChapterUrl: String) {
                     rotation = rotation,
                     crop = crop,
                     initialPage = pageMemo[l.chapter.url],
-                    onPageChanged = { p, off -> pageMemo[l.chapter.url] = p to off },
+                    onPageChanged = { p, off -> pageMemo[l.chapter.url] = p to off; touch() },
                     nextChapter = nextChapter,
                     prevChapter = prevChapter,
                     showUi = showUi,
                     chapterName = chapterName,
-                    onToggleUi = { showUi = !showUi },
+                    onToggleUi = { showUi = !showUi; touch() },
                     onHideUi = { showUi = false },
                     onNext = {
                         // avançar para o próximo capítulo conta o atual como lido
-                        App.instance.library.markRead(manga, chapterUrl)
+                        countChapterRead(manga, chapterUrl, isLatest = nextChapter == null)
                         nextChapter?.let { pageMemo.clear(); chapterUrl = it.url }
                     },
                     onPrev = { prevChapter?.let { pageMemo.clear(); chapterUrl = it.url } },
@@ -336,6 +359,16 @@ fun ReaderScreen(manga: MangaRef, startChapterUrl: String) {
             }
         }
     }
+}
+
+/**
+ * Marca o capítulo como lido e, se for a primeira vez, conta nas estatísticas
+ * (reler um capítulo já lido não conta de novo).
+ */
+private fun countChapterRead(manga: MangaRef, chapterUrl: String, isLatest: Boolean) {
+    val lib = App.instance.library
+    if (chapterUrl !in lib.readState(manga).read) com.rungo.manhwa.data.Stats.chapterRead(manga, isLatest)
+    lib.markRead(manga, chapterUrl)
 }
 
 /** Largura máxima da página no leitor (tablets e celular deitado). */
@@ -484,7 +517,9 @@ private fun ChapterReader(
     // Lido = chegou ao fim ou passou de ~85% das páginas
     LaunchedEffect(chapter.url, paged) {
         snapshotFlow { lastVisible() }.distinctUntilChanged().collect { last ->
-            if (last >= pages.lastIndex || (pages.size >= 6 && last >= (pages.size * 0.85).toInt())) lib.markRead(manga, chapter.url)
+            if (last >= pages.lastIndex || (pages.size >= 6 && last >= (pages.size * 0.85).toInt())) {
+                countChapterRead(manga, chapter.url, isLatest = nextChapter == null)
+            }
         }
     }
     // Pré-carrega as próximas páginas

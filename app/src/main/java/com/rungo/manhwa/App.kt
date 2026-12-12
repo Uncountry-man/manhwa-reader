@@ -78,6 +78,7 @@ class App : Application() {
             resetLapsedVipIcon()
         }
         library = Library(this, json)
+        com.rungo.manhwa.data.Stats.init(this, library)
         images = ImageLoader(this, network)
         com.rungo.manhwa.data.MetaCache.init(this)
         com.rungo.manhwa.data.SeenHistory.init(this)
@@ -108,6 +109,7 @@ class App : Application() {
                 runCatching { com.rungo.manhwa.data.MetaCache.flushAndTrim(); images.trimCoverCache() }
                 com.rungo.manhwa.data.SeenHistory.flush()
                 runCatching { library.flush() }
+                runCatching { com.rungo.manhwa.data.Stats.flush() }
             }
         }
     }

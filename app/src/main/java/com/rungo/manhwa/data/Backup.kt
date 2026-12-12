@@ -26,6 +26,8 @@ object Backup {
         val createdAt: Long = 0,
         val library: Library.Snapshot = Library.Snapshot(),
         val settings: Map<String, String> = emptyMap(),
+        /** Estatísticas de leitura (sequência, tempo, conquistas). Backups antigos não têm. */
+        val stats: Stats.Data? = null,
     )
 
     /** Resultado da importação, para mostrar ao usuário. */
@@ -55,7 +57,7 @@ object Backup {
     suspend fun export(context: Context, uri: Uri) = withContext(Dispatchers.IO) {
         val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
         val settings = SETTING_KEYS.mapNotNull { k -> prefs.all[k]?.let { k to it.toString() } }.toMap()
-        val b = File(createdAt = System.currentTimeMillis(), library = com.rungo.manhwa.App.instance.library.snapshot(), settings = settings)
+        val b = File(createdAt = System.currentTimeMillis(), library = com.rungo.manhwa.App.instance.library.snapshot(), settings = settings, stats = Stats.data.value)
         context.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(json.encodeToString(File.serializer(), b).toByteArray()) }
     }
 
@@ -67,9 +69,11 @@ object Backup {
             raw
         }
         val text = bytes.decodeToString().trimStart()
+        var stats: Stats.Data? = null
         val (format, snap, settings) = if (text.startsWith("{")) {
             val f = runCatching { json.decodeFromString(File.serializer(), text) }.getOrNull()
                 ?.takeIf { it.app == APP_ID } ?: error("Este arquivo não é um backup do app")
+            stats = f.stats
             Triple("Komi", f.library, f.settings)
         } else {
             val m = runCatching { ProtoBuf.decodeFromByteArray(MihonBackup.serializer(), bytes) }.getOrNull()
@@ -80,6 +84,7 @@ object Backup {
         val lib = com.rungo.manhwa.App.instance.library
         val added = withContext(Dispatchers.Main) { lib.merge(snap) }
         if (settings.isNotEmpty()) restoreSettings(context, settings)
+        stats?.let { Stats.merge(it) }
 
         // extensões que faltam para abrir as obras importadas
         val mgr = com.rungo.manhwa.App.instance.extensions
