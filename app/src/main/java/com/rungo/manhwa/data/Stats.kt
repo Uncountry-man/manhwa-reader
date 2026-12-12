@@ -10,6 +10,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -61,6 +66,17 @@ object Stats {
         val totalChapters: Int get() = days.values.sumOf { it.chapters }
         val totalSeconds: Long get() = days.values.sumOf { it.seconds }
     }
+
+    /** Sequência de dias lendo (regras em [StreakCalc]); recalcula quando lê e na virada do dia. */
+    val streak: StateFlow<Streak> by lazy {
+        val today = flow { while (true) { emit(LocalDate.now()); delay(60_000) } }.distinctUntilChanged()
+        combine(_data, today) { d, t -> StreakCalc.compute(readDays(d), t) }
+            .stateIn(scope, SharingStarted.Eagerly, StreakCalc.compute(readDays(_data.value), LocalDate.now()))
+    }
+
+    /** Dias com pelo menos 1 capítulo lido. */
+    fun readDays(d: Data): Set<LocalDate> =
+        d.days.filterValues { it.chapters > 0 }.keys.mapNotNull { runCatching { LocalDate.parse(it) }.getOrNull() }.toSet()
 
     private const val PREFS = "stats"
     private const val KEY = "data"
