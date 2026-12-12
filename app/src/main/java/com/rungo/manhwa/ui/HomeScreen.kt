@@ -502,9 +502,9 @@ private fun LibraryTab(onExplore: () -> Unit) {
     )
     if (sub == 0 && cats.isNotEmpty() && favorites.isNotEmpty()) {
         val chips = buildList {
-            add(-1L to "Todas (${favorites.size})")
-            cats.forEach { c -> add(c.id to "${c.name} (${favorites.count { c.id in mangaCats[it.key].orEmpty() }})") }
-            if (uncategorized > 0) add(0L to "Sem categoria ($uncategorized)")
+            add(-1L to "Todas")
+            cats.forEach { c -> add(c.id to c.name) }
+            if (uncategorized > 0) add(0L to "Sem categoria")
         }
         androidx.compose.foundation.lazy.LazyRow(
             contentPadding = PaddingValues(horizontal = 16.dp),
