@@ -178,13 +178,6 @@ object Reminders {
             .build()
     }
 
-    /** Manda um exemplo agora (botão nos ajustes), ignorando as regras de horário. */
-    fun preview(context: Context): Boolean {
-        if (!::prefs.isInitialized) init(context)
-        val n = build(context, ReminderPlanner.Plan(Kind.COMEBACK, 1), Stats.data.value, LocalDate.now()) ?: return false
-        return runCatching { NotificationManagerCompat.from(context).notify(NOTIF_ID, n) }.isSuccess
-    }
-
     /** Toque no resumo da semana: abre as Estatísticas. */
     fun handleTap(intent: Intent?): Boolean {
         if (intent?.action != ACTION_STATS) return false

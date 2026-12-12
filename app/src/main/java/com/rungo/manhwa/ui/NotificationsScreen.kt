@@ -249,7 +249,6 @@ private fun NoticeRow(n: Notice, shape: androidx.compose.ui.graphics.Shape, modi
 /** Ajustes dos lembretes locais (sem Firebase): liga/desliga cada tipo. */
 @Composable
 private fun ReminderSettingsSheet(onDismiss: () -> Unit) {
-    val ctx = LocalContext.current
     val p by com.rungo.manhwa.data.Reminders.settings.collectAsState()
     val update = com.rungo.manhwa.data.Reminders::update
     androidx.compose.material3.ModalBottomSheet(
@@ -269,14 +268,6 @@ private fun ReminderSettingsSheet(onDismiss: () -> Unit) {
             ReminderSwitch(FireIcon, "Sequência em risco", "À noite, só se a sequência (3+ dias) for zerar hoje", p.streak, p.enabled) { update(p.copy(streak = it)) }
             ReminderSwitch(BookOpenIcon, "Voltar a ler", "Depois de 3, 7 e 21 dias sem ler; depois para", p.comeback, p.enabled) { update(p.copy(comeback = it)) }
             ReminderSwitch(StatsIcon, "Resumo da semana", "Domingo à noite, se você leu na semana", p.weekly, p.enabled) { update(p.copy(weekly = it)) }
-            androidx.compose.material3.OutlinedButton(
-                onClick = {
-                    if (!com.rungo.manhwa.data.Reminders.preview(ctx)) {
-                        android.widget.Toast.makeText(ctx, "Leia alguma obra primeiro (ou permita notificações)", android.widget.Toast.LENGTH_SHORT).show()
-                    }
-                },
-                modifier = Modifier.padding(top = 8.dp),
-            ) { Text("Mandar um exemplo agora") }
         }
     }
 }
