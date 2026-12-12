@@ -4,8 +4,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -42,7 +42,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.rungo.manhwa.App
 import com.rungo.manhwa.data.MangaRef
@@ -114,7 +113,7 @@ private fun StreakHero(s: Streak) {
                     if (s.current == 1) "1 dia" else "${s.current} dias",
                     style = MaterialTheme.typography.displaySmallEmphasized, color = c.onTertiaryContainer,
                 )
-                Text("seguidos lendo", style = MaterialTheme.typography.titleSmall, color = c.onTertiaryContainer)
+                Text(if (s.current == 1) "seguido lendo" else "seguidos lendo", style = MaterialTheme.typography.titleSmall, color = c.onTertiaryContainer)
             }
             Column(horizontalAlignment = Alignment.End) {
                 Text("${s.best}", style = MaterialTheme.typography.headlineSmallEmphasized, color = c.onTertiaryContainer)
@@ -150,11 +149,15 @@ private fun Totals(d: Stats.Data, today: LocalDate) {
     val t = d.days[today.toString()]
     val weekStart = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
     val week = d.days.filterKeys { runCatching { !LocalDate.parse(it).isBefore(weekStart) }.getOrDefault(false) }.values
+    val nf = java.text.NumberFormat.getIntegerInstance(PT)
+    val total = d.totalChapters + d.before
+    val todayCh = t?.chapters ?: 0
+    val weekCh = week.sumOf { it.chapters }
     val tiles = listOf(
-        Triple(BookOpenIcon, "${d.totalChapters}", "capítulos lidos" + if (d.before > 0) " (+${d.before} antes)" else ""),
+        Triple(BookOpenIcon, nf.format(total), if (d.before > 0) "capítulos lidos no total (${nf.format(d.totalChapters)} desde o registro)" else "capítulos lidos"),
         Triple(HistoryIcon, formatReadTime(d.totalSeconds).replace("menos de 1 min", "0 min"), "tempo lendo"),
-        Triple(DoneAllIcon, "${d.caughtUp.size}", if (d.caughtUp.size == 1) "obra em dia" else "obras em dia"),
-        Triple(StatsIcon, "${t?.chapters ?: 0} · ${week.sumOf { it.chapters }}", "hoje · nesta semana"),
+        Triple(DoneAllIcon, nf.format(d.caughtUp.size), if (d.caughtUp.size == 1) "obra em dia" else "obras em dia"),
+        Triple(StatsIcon, if (todayCh == 1) "1 hoje" else "${nf.format(todayCh)} hoje", "${nf.format(weekCh)} nesta semana"),
     )
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         tiles.chunked(2).forEach { row ->
@@ -222,6 +225,7 @@ private fun WeekBars(d: Stats.Data, today: LocalDate) {
 private fun Heatmap(d: Stats.Data, s: Streak, today: LocalDate) {
     val weeks = 18
     val gap = 3.dp
+    val labelW = 18.dp
     val c = MaterialTheme.colorScheme
     val lastMonday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
     val firstMonday = lastMonday.minusWeeks((weeks - 1).toLong())
@@ -232,67 +236,53 @@ private fun Heatmap(d: Stats.Data, s: Streak, today: LocalDate) {
         v <= 6 -> c.primary.copy(alpha = 0.75f)
         else -> c.primary
     }
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val labelW = 18.dp
-        val cell: Dp = ((maxWidth - labelW - gap * (weeks - 1)) / weeks).coerceAtMost(22.dp)
-        Column {
-            // meses em cima da semana em que começam
-            Row(Modifier.padding(start = labelW), horizontalArrangement = Arrangement.spacedBy(gap)) {
-                for (w in 0 until weeks) {
-                    val monday = firstMonday.plusWeeks(w.toLong())
-                    val newMonth = w == 0 || monday.month != monday.minusWeeks(1).month
-                    Box(Modifier.width(cell)) {
-                        if (newMonth && w < weeks - 1) Text(
-                            monday.month.getDisplayName(TextStyle.SHORT, PT).trimEnd('.'),
-                            style = MaterialTheme.typography.labelSmall, color = c.onSurfaceVariant, softWrap = false,
-                            modifier = Modifier.wrapContentWidth(Alignment.Start, unbounded = true),
-                        )
-                    }
+    // colunas por peso: com tamanho fixo em dp, o arredondamento cortava a última semana
+    Column(Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth().padding(start = labelW), horizontalArrangement = Arrangement.spacedBy(gap)) {
+            for (w in 0 until weeks) {
+                val monday = firstMonday.plusWeeks(w.toLong())
+                val newMonth = w == 0 || monday.month != monday.minusWeeks(1).month
+                Box(Modifier.weight(1f)) {
+                    if (newMonth && w < weeks - 1) Text(
+                        monday.month.getDisplayName(TextStyle.SHORT, PT).trimEnd('.'),
+                        style = MaterialTheme.typography.labelSmall, color = c.onSurfaceVariant, softWrap = false,
+                        modifier = Modifier.wrapContentWidth(Alignment.Start, unbounded = true),
+                    )
                 }
             }
-            Spacer(Modifier.height(4.dp))
-            Row {
-                Column(Modifier.width(labelW), verticalArrangement = Arrangement.spacedBy(gap)) {
-                    listOf("S", "", "Q", "", "S", "", "D").forEach {
-                        Box(Modifier.height(cell), contentAlignment = Alignment.CenterStart) {
-                            Text(it, style = MaterialTheme.typography.labelSmall, color = c.onSurfaceVariant)
-                        }
-                    }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+        }
+        Spacer(Modifier.height(4.dp))
+        val dayLabels = listOf("S", "", "Q", "", "S", "", "D")
+        Column(verticalArrangement = Arrangement.spacedBy(gap)) {
+            for (dow in 0 until 7) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap), verticalAlignment = Alignment.CenterVertically) {
+                    Text(dayLabels[dow], style = MaterialTheme.typography.labelSmall, color = c.onSurfaceVariant, modifier = Modifier.width(labelW - gap))
                     for (w in 0 until weeks) {
-                        Column(verticalArrangement = Arrangement.spacedBy(gap)) {
-                            for (dow in 0 until 7) {
-                                val day = firstMonday.plusWeeks(w.toLong()).plusDays(dow.toLong())
-                                if (day.isAfter(today)) {
-                                    Spacer(Modifier.size(cell))
-                                } else {
-                                    val v = d.days[day.toString()]?.chapters ?: 0
-                                    var m = Modifier.size(cell).clip(RoundedCornerShape(4.dp)).background(
-                                        if (day in s.freezes) c.tertiary.copy(alpha = 0.45f) else color(v),
-                                    )
-                                    if (day == today) m = m.border(1.5.dp, c.onSurface, RoundedCornerShape(4.dp))
-                                    Box(m)
-                                }
-                            }
+                        val day = firstMonday.plusWeeks(w.toLong()).plusDays(dow.toLong())
+                        var m = Modifier.weight(1f).aspectRatio(1f)
+                        if (!day.isAfter(today)) {
+                            val v = d.days[day.toString()]?.chapters ?: 0
+                            m = m.clip(RoundedCornerShape(4.dp)).background(if (day in s.freezes) c.tertiary.copy(alpha = 0.45f) else color(v))
+                            if (day == today) m = m.border(1.5.dp, c.onSurface, RoundedCornerShape(4.dp))
                         }
+                        Box(m)
                     }
                 }
             }
-            Spacer(Modifier.height(10.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Menos", style = MaterialTheme.typography.labelSmall, color = c.onSurfaceVariant)
-                Spacer(Modifier.width(6.dp))
-                listOf(0, 1, 2, 5, 9).forEach {
-                    Box(Modifier.padding(end = 3.dp).size(12.dp).clip(RoundedCornerShape(3.dp)).background(color(it)))
-                }
-                Spacer(Modifier.width(3.dp))
-                Text("Mais", style = MaterialTheme.typography.labelSmall, color = c.onSurfaceVariant)
-                Spacer(Modifier.weight(1f))
-                Box(Modifier.size(12.dp).clip(RoundedCornerShape(3.dp)).background(c.tertiary.copy(alpha = 0.45f)))
-                Spacer(Modifier.width(6.dp))
-                Text("Folga", style = MaterialTheme.typography.labelSmall, color = c.onSurfaceVariant)
+        }
+        Spacer(Modifier.height(10.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Menos", style = MaterialTheme.typography.labelSmall, color = c.onSurfaceVariant)
+            Spacer(Modifier.width(6.dp))
+            listOf(0, 1, 2, 5, 9).forEach {
+                Box(Modifier.padding(end = 3.dp).size(12.dp).clip(RoundedCornerShape(3.dp)).background(color(it)))
             }
+            Spacer(Modifier.width(3.dp))
+            Text("Mais", style = MaterialTheme.typography.labelSmall, color = c.onSurfaceVariant)
+            Spacer(Modifier.weight(1f))
+            Box(Modifier.size(12.dp).clip(RoundedCornerShape(3.dp)).background(c.tertiary.copy(alpha = 0.45f)))
+            Spacer(Modifier.width(6.dp))
+            Text("Folga", style = MaterialTheme.typography.labelSmall, color = c.onSurfaceVariant)
         }
     }
 }
@@ -345,7 +335,7 @@ private fun ShareBars(rows: List<Pair<String, Int>>) {
                     Text("${v * 100 / total}%", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Spacer(Modifier.height(4.dp))
-                LinearProgressIndicator(progress = { v.toFloat() / total }, modifier = Modifier.fillMaxWidth().height(8.dp), drawStopIndicator = {})
+                LinearProgressIndicator(progress = { v.toFloat() / total }, modifier = Modifier.fillMaxWidth().height(8.dp), gapSize = 0.dp, drawStopIndicator = {})
             }
         }
     }

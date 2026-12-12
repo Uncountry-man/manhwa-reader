@@ -34,8 +34,8 @@ object Achievements {
         val chapters = data.totalChapters + data.before
         val bestDay = data.days.values.maxOfOrNull { it.chapters } ?: 0
         val hours = (data.totalSeconds / 3600).toInt()
-        val night = (0..4).sumOf { data.byHour.getOrElse(it) { 0 } }
-        val morning = (5..7).sumOf { data.byHour.getOrElse(it) { 0 } }
+        val night = (0..5).sumOf { data.byHour.getOrElse(it) { 0 } }
+        val morning = (6..7).sumOf { data.byHour.getOrElse(it) { 0 } }
         val sources = data.mangas.values.filter { it.chapters > 0 }.map { it.sourceId }.toSet().size
         val mangas = data.mangas.values.count { it.chapters > 0 }
     }
@@ -84,8 +84,8 @@ object Achievements {
         add(Def("src5", "Rato de fontes", "Leia em 5 fontes diferentes", Kind.SOURCES, Tier.BRONZE, 5) { it.sources })
         add(Def("fav50", "Biblioteca cheia", "Tenha 50 obras na Biblioteca", Kind.FAVORITES, Tier.SILVER, 50) { it.favorites })
 
-        add(Def("night", "Coruja", "Leia 20 capítulos de madrugada (0h–5h)", Kind.NIGHT, Tier.SILVER, 20) { it.night })
-        add(Def("morning", "Madrugador", "Leia 20 capítulos cedo (5h–8h)", Kind.MORNING, Tier.SILVER, 20) { it.morning })
+        add(Def("night", "Coruja", "Leia 20 capítulos de madrugada (0h–6h)", Kind.NIGHT, Tier.SILVER, 20) { it.night })
+        add(Def("morning", "Madrugador", "Leia 20 capítulos cedo (6h–8h)", Kind.MORNING, Tier.SILVER, 20) { it.morning })
     }
 
     /** Medalha desbloqueada agora (para o aviso). */
