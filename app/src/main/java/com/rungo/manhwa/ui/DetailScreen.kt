@@ -886,6 +886,7 @@ private fun SelAction(icon: ImageVector, label: String, onClick: () -> Unit) {
 private fun CollapsingBar(title: String, collapse: Float, onBack: () -> Unit, onRefresh: () -> Unit) {
     val surface = MaterialTheme.colorScheme.surfaceContainer
     val titleT = ((collapse - 0.55f) / 0.45f).coerceIn(0f, 1f)
+    Column {
     Row(
         Modifier
             .fillMaxWidth()
@@ -910,6 +911,28 @@ private fun CollapsingBar(title: String, collapse: Float, onBack: () -> Unit, on
                 },
         )
         BarIcon(Icons.Default.Refresh, "Recarregar", collapse, onRefresh)
+    }
+    // com o título fixo, os cantos de cima do conteúdo ficam arredondados embaixo da barra
+    val cornerColor = surface.copy(alpha = ((collapse - 0.7f) / 0.3f).coerceIn(0f, 1f))
+    androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().height(28.dp)) {
+        val r = size.height
+        val corners = androidx.compose.ui.graphics.Path().apply {
+            addRect(androidx.compose.ui.geometry.Rect(0f, 0f, size.width, r))
+        }
+        val content = androidx.compose.ui.graphics.Path().apply {
+            addRoundRect(
+                androidx.compose.ui.geometry.RoundRect(
+                    0f, 0f, size.width, r * 2,
+                    topLeftCornerRadius = androidx.compose.ui.geometry.CornerRadius(r),
+                    topRightCornerRadius = androidx.compose.ui.geometry.CornerRadius(r),
+                ),
+            )
+        }
+        drawPath(
+            androidx.compose.ui.graphics.Path.combine(androidx.compose.ui.graphics.PathOperation.Difference, corners, content),
+            cornerColor,
+        )
+    }
     }
 }
 

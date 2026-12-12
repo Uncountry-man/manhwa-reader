@@ -135,18 +135,20 @@ fun VipScreen() {
     }
     if (activating) ActivateDialog(onDismiss = { activating = false })
 
+    Column(Modifier.fillMaxSize().statusBarsPadding()) {
+        Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = { nav.pop() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Voltar") }
+            Text("Komi VIP", style = MaterialTheme.typography.titleLargeEmphasized, modifier = Modifier.padding(start = 4.dp))
+        }
     Column(
         Modifier
             .fillMaxSize()
+            .pane()
             .verticalScroll(rememberScrollState())
             .centeredMaxWidth()
-            .statusBarsPadding()
             .navigationBarsPadding()
-            .padding(bottom = 24.dp),
+            .padding(top = 16.dp, bottom = 24.dp),
     ) {
-        IconButton(onClick = { nav.pop() }, modifier = Modifier.padding(start = 4.dp, top = 4.dp)) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, "Voltar")
-        }
         Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             MorphIcon(
                 listOf(MaterialShapes.Cookie9Sided, MaterialShapes.SoftBurst, MaterialShapes.Clover8Leaf, MaterialShapes.Sunny),
@@ -261,6 +263,7 @@ fun VipScreen() {
         FreeCard()
 
         VipFaq(vip.deviceId, onCopyId = { copy(ctx, "ID do aparelho", vip.deviceId) })
+    }
     }
 }
 

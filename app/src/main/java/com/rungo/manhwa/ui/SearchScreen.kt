@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -148,32 +149,31 @@ fun SearchScreen() {
             (if (nsfw) GENRES.filter { it.id == "adult" } else emptyList())
     }
 
+    Column(Modifier.fillMaxSize().statusBarsPadding()) {
+        Row(Modifier.padding(start = 8.dp, end = 16.dp, top = 8.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = { nav.pop() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Voltar") }
+            Spacer(Modifier.width(4.dp))
+            PillSearchField(
+                value = query,
+                onValueChange = { query = it },
+                placeholder = "O que está procurando?",
+                modifier = Modifier.weight(1f),
+                trailing = {
+                    FilledIconButton(onClick = { search() }, modifier = Modifier.padding(end = 4.dp)) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowForward, "Buscar")
+                    }
+                },
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = { search() }),
+            )
+        }
     LazyVerticalGrid(
         columns = GridCells.Adaptive(160.dp),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
-        modifier = Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(),
+        modifier = Modifier.fillMaxSize().pane().navigationBarsPadding(),
     ) {
-        item(span = { GridItemSpan(maxLineSpan) }, key = "search") {
-            Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = { nav.pop() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Voltar") }
-                Spacer(Modifier.width(4.dp))
-                PillSearchField(
-                    value = query,
-                    onValueChange = { query = it },
-                    placeholder = "O que está procurando?",
-                    modifier = Modifier.weight(1f),
-                    trailing = {
-                        FilledIconButton(onClick = { search() }, modifier = Modifier.padding(end = 4.dp)) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowForward, "Buscar")
-                        }
-                    },
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    keyboardActions = KeyboardActions(onSearch = { search() }),
-                )
-            }
-        }
         item(span = { GridItemSpan(maxLineSpan) }, key = "title") {
             Text(
                 if (pt) "Categorias" else "Categories",
@@ -184,6 +184,7 @@ fun SearchScreen() {
         items(genres, key = { it.id }) { g ->
             CategoryCard(g, g.label(pt)) { nav.push(Screen.Genre(g)) }
         }
+    }
     }
 }
 
