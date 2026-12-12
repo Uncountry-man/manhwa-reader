@@ -15,6 +15,8 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
@@ -75,6 +77,8 @@ object SystemBars {
 open class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // toque num widget da tela inicial (só na primeira criação: recriar não reabre a obra)
+        if (savedInstanceState == null) com.rungo.manhwa.widget.Widgets.handle(intent)
         enableEdgeToEdge()
         setContent {
             AppTheme {
@@ -83,6 +87,26 @@ open class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        com.rungo.manhwa.widget.Widgets.handle(intent)
+    }
+}
+
+/** Abre a obra pedida por um widget assim que as extensões já baixadas estiverem carregadas. */
+@Composable
+private fun WidgetLinkEffect(nav: Navigator) {
+    val link by com.rungo.manhwa.widget.Widgets.pending.collectAsState()
+    val ready by App.instance.extensions.ready.collectAsState()
+    LaunchedEffect(link, ready) {
+        val l = link ?: return@LaunchedEffect
+        if (!ready) return@LaunchedEffect
+        com.rungo.manhwa.widget.Widgets.pending.value = null
+        while (nav.pop()) Unit // volta para a Home: o widget abre a obra por cima dela
+        nav.push(Screen.Detail(l.manga))
+        l.chapterUrl?.let { nav.push(Screen.Reader(l.manga, it)) }
     }
 }
 
@@ -126,6 +150,7 @@ private fun AppRoot() {
             1 -> PreparingScreen()
             else -> CompositionLocalProvider(LocalNav provides nav) {
                 NavHost(nav, holder)
+                WidgetLinkEffect(nav)
                 UpdatePrompt()
                 CrashPrompt()
             }
@@ -177,6 +202,12 @@ private fun NavHost(nav: Navigator, holder: SaveableStateHolder) {
                 val spec = if (toReader) {
                     (fadeIn(fx) + scaleIn(motion.defaultSpatialSpec(), initialScale = if (pop) 1.04f else 0.96f)) togetherWith
                         (fadeOut(motion.fastEffectsSpec()) + scaleOut(motion.defaultSpatialSpec(), targetScale = if (pop) 0.96f else 1.04f))
+                } else if (!pop && targetState is Screen.Search) {
+                    // a busca desce do topo, saindo da barra de busca do Início
+                    (slideInVertically(spatial) { -it / 6 } + fadeIn(fx)) togetherWith fadeOut(motion.fastEffectsSpec())
+                } else if (pop && initialState is Screen.Search) {
+                    // fechar a busca: ela sobe e some
+                    fadeIn(fx) togetherWith (slideOutVertically(spatial) { -it / 6 } + fadeOut(motion.fastEffectsSpec()))
                 } else if (!pop) {
                     (slideInHorizontally(spatial) { it / 4 } + fadeIn(fx)) togetherWith
                         (slideOutHorizontally(spatial) { -it / 10 } + fadeOut(fx))

@@ -1,3 +1,11 @@
 <resources>
     <string name="app_name">Komi</string>
+    <string name="widget_continue_label">Continuar lendo</string>
+    <string name="widget_continue_desc">A última obra que você leu, com um toque para voltar ao capítulo</string>
+    <string name="widget_continue_button">Continuar</string>
+    <string name="widget_continue_empty">Nada lido ainda.\nToque para abrir o Komi.</string>
+    <string name="widget_start_reading">Começar a ler</string>
+    <string name="widget_library_label">Biblioteca</string>
+    <string name="widget_library_desc">As capas das obras salvas na sua Biblioteca</string>
+    <string name="widget_library_empty">Sua Biblioteca está vazia.\nFavorite obras para vê-las aqui.</string>
 </resources>

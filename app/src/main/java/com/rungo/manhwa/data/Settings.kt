@@ -191,6 +191,15 @@ class Settings(context: Context) {
         _readerMode.value = v
     }
 
+    /** Leitor (modo paginado): 0 = Folhear (livro), 1 = Deslizar, 2 = Sem animação. */
+    private val _pageAnim = MutableStateFlow(prefs.getInt("pageAnim", 0))
+    val pageAnim: StateFlow<Int> = _pageAnim.asStateFlow()
+
+    fun setPageAnim(v: Int) {
+        prefs.edit().putInt("pageAnim", v).apply()
+        _pageAnim.value = v
+    }
+
     /** Leitor: 0 = livre (segue o sistema), 1 = retrato, 2 = paisagem. */
     private val _readerRotation = MutableStateFlow(prefs.getInt("readerRotation", 0))
     val readerRotation: StateFlow<Int> = _readerRotation.asStateFlow()

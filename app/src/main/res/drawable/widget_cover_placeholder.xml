@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- mesmo formato das capas (5:7), para a grade não pular quando a capa chega -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/widget_placeholder" />
+    <corners android:radius="10dp" />
+    <size android:width="50dp" android:height="70dp" />
+</shape>

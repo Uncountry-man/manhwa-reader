@@ -43,6 +43,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
@@ -138,6 +141,9 @@ private sealed interface ChapterLoad {
 private val BarColor = Color(0xF02B2930)
 private const val MODE_WEBTOON = 0
 private const val MODE_PAGED = 1
+private const val PAGE_ANIM_CURL = 0
+private const val PAGE_ANIM_SLIDE = 1
+private const val PAGE_ANIM_NONE = 2
 
 @Composable
 fun ReaderScreen(manga: MangaRef, startChapterUrl: String) {
@@ -154,6 +160,7 @@ fun ReaderScreen(manga: MangaRef, startChapterUrl: String) {
     var showUi by remember { mutableStateOf(true) }
     var reloadKey by remember { mutableIntStateOf(0) }
     val mode by settings.readerMode.collectAsState()
+    val pageAnim by settings.pageAnim.collectAsState()
     val rotation by settings.readerRotation.collectAsState()
     val crop by settings.cropBorders.collectAsState()
     // página atual por capítulo (só nesta sessão): mantém a posição ao trocar de modo ou recarregar
@@ -290,6 +297,7 @@ fun ReaderScreen(manga: MangaRef, startChapterUrl: String) {
                     chapter = l.chapter,
                     pages = l.pages,
                     mode = mode,
+                    pageAnim = pageAnim,
                     rotation = rotation,
                     crop = crop,
                     initialPage = pageMemo[l.chapter.url],
@@ -340,6 +348,7 @@ private fun ChapterReader(
     chapter: SChapter,
     pages: List<Page>,
     mode: Int,
+    pageAnim: Int,
     rotation: Int,
     crop: Boolean,
     initialPage: Pair<Int, Float>?,
@@ -378,13 +387,32 @@ private fun ChapterReader(
     // Os dois modos ficam vivos só um por vez; o estado de cada um nasce na página atual.
     val list = rememberLazyListState(initialFirstVisibleItemIndex = startIndex)
     val pager = rememberPagerState(initialPage = startIndex) { pages.size + 1 } // +1 = página "Fim do capítulo"
+    val curlPager = rememberPageCurlState(initialPage = startIndex) { pages.size + 1 }
     val paged = mode == MODE_PAGED
+    val useCurl = paged && pageAnim == PAGE_ANIM_CURL
+
+    // Mantém a página sincronizada se o usuário trocar a animação (Folhear <-> Deslizar) nos ajustes
+    var prevUseCurl by remember { mutableStateOf(useCurl) }
+    LaunchedEffect(useCurl) {
+        if (useCurl != prevUseCurl) {
+            if (useCurl) curlPager.scrollToPage(pager.currentPage) else pager.scrollToPage(curlPager.currentPage)
+            prevUseCurl = useCurl
+        }
+    }
+
+    fun pagedCurrent(): Int = if (useCurl) curlPager.currentPage else pager.currentPage
 
     /** Página atual (0-based, limitada às páginas reais) e a última visível (para a regra de "lido"). */
-    fun currentPage(): Int = (if (paged) pager.currentPage else list.firstVisibleItemIndex).coerceIn(0, pages.lastIndex)
-    fun lastVisible(): Int = if (paged) pager.currentPage else list.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
+    fun currentPage(): Int = (if (paged) pagedCurrent() else list.firstVisibleItemIndex).coerceIn(0, pages.lastIndex)
+    fun lastVisible(): Int = if (paged) pagedCurrent() else list.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
     fun seek(i: Int) {
-        scope.launch { if (paged) pager.scrollToPage(i) else list.scrollToItem(i) }
+        scope.launch {
+            when {
+                useCurl -> curlPager.scrollToPage(i)
+                paged -> pager.scrollToPage(i)
+                else -> list.scrollToItem(i)
+            }
+        }
     }
 
     // Rolagem vertical de cada página no modo paginado (para salvar/voltar ao ponto exato)
@@ -396,7 +424,7 @@ private fun ChapterReader(
     /** Quanto da página atual já passou do topo da tela (0..1). */
     fun currentOffset(): Float {
         val f = if (paged) {
-            val sc = pageScroll[pager.currentPage]
+            val sc = pageScroll[pagedCurrent()]
             if (sc == null || sc.maxValue <= 0 || sc.maxValue == Int.MAX_VALUE) 0f else sc.value.toFloat() / sc.maxValue
         } else {
             val info = list.layoutInfo.visibleItemsInfo.firstOrNull { it.index == list.firstVisibleItemIndex }
@@ -486,8 +514,9 @@ private fun ChapterReader(
             }
         }
     }
-    // Leitura imersiva: arrastar a página esconde as barras
-    LaunchedEffect(paged) {
+    // Leitura imersiva: arrastar a página esconde as barras (no PageCurl isso vem via onDragStart)
+    LaunchedEffect(paged, useCurl) {
+        if (useCurl) return@LaunchedEffect
         val interactions = if (paged) pager.interactionSource.interactions else list.interactionSource.interactions
         interactions.collect { if (it is DragInteraction.Start) onHideUi() }
     }
@@ -496,13 +525,19 @@ private fun ChapterReader(
     // paginado vira a página a cada alguns segundos. Para no fim do capítulo.
     val autoSpeed by settings.readerAutoSpeed.collectAsState()
     val autoDensity = LocalDensity.current.density
-    LaunchedEffect(autoPlay, paged, autoSpeed) {
+    LaunchedEffect(autoPlay, paged, useCurl, pageAnim, autoSpeed) {
         if (!autoPlay) return@LaunchedEffect
         if (paged) {
             while (true) {
                 delay((12 - autoSpeed) * 700L)
-                if (pager.currentPage >= pages.size) break
-                pager.animateScrollToPage(pager.currentPage + 1)
+                if (useCurl) {
+                    if (curlPager.currentPage >= pages.size) break
+                    curlPager.animateScrollToPage(curlPager.currentPage + 1)
+                } else {
+                    if (pager.currentPage >= pages.size) break
+                    if (pageAnim == PAGE_ANIM_NONE) pager.scrollToPage(pager.currentPage + 1)
+                    else pager.animateScrollToPage(pager.currentPage + 1)
+                }
             }
         } else {
             val pxPerSec = autoSpeed * 45f * autoDensity
@@ -528,7 +563,7 @@ private fun ChapterReader(
     var scale by remember { mutableFloatStateOf(1f) }
     var offsetX by remember { mutableFloatStateOf(0f) }
     var offsetY by remember { mutableFloatStateOf(0f) }
-    LaunchedEffect(pager.currentPage, paged) {
+    LaunchedEffect(pagedCurrent(), paged) {
         scale = 1f
         offsetX = 0f
         offsetY = 0f
@@ -607,7 +642,15 @@ private fun ChapterReader(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text("Fim de: ${chapter.name}", color = Color.White, textAlign = TextAlign.Center, style = MaterialTheme.typography.titleMediumEmphasized)
-                if (nextChapter != null) {
+                if (nextChapter != null && !paged) {
+                    Text(
+                        "Continue arrastando para o próximo capítulo",
+                        color = Color.Gray,
+                        style = MaterialTheme.typography.bodySmall,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                } else if (nextChapter != null) {
                     Button(
                         onClick = onNext,
                         modifier = Modifier.padding(top = 16.dp).heightIn(min = 56.dp),
@@ -628,12 +671,79 @@ private fun ChapterReader(
             }
         }
 
+        // ---------- Puxar além do fim/começo para trocar de capítulo (webtoon) ----------
+        // No fim, arrastar mais para baixo e segurar abre o próximo; no topo, arrastar para cima abre o anterior.
+        // overPull > 0: puxando além do fim; < 0: puxando além do topo.
+        val armPx = with(density) { 88.dp.toPx() }
+        val maxPullPx = with(density) { 150.dp.toPx() }
+        var overPull by remember(chapter.url) { mutableFloatStateOf(0f) }
+        val hold = remember(chapter.url) { androidx.compose.animation.core.Animatable(0f) }
+        val armedDir = when {
+            overPull >= armPx -> 1
+            overPull <= -armPx -> -1
+            else -> 0
+        }
+        val pullChapters = remember(chapter.url, nextChapter, prevChapter) {
+            object : androidx.compose.ui.input.nestedscroll.NestedScrollConnection {
+                override fun onPreScroll(available: Offset, source: androidx.compose.ui.input.nestedscroll.NestedScrollSource): Offset {
+                    // dedo voltando enquanto puxa: desfaz o puxão antes de rolar a lista
+                    if (overPull > 0f && available.y > 0f) {
+                        val used = minOf(available.y, overPull)
+                        overPull -= used
+                        return Offset(0f, used)
+                    }
+                    if (overPull < 0f && available.y < 0f) {
+                        val used = maxOf(available.y, overPull)
+                        overPull -= used
+                        return Offset(0f, used)
+                    }
+                    return Offset.Zero
+                }
+
+                override fun onPostScroll(consumed: Offset, available: Offset, source: androidx.compose.ui.input.nestedscroll.NestedScrollSource): Offset {
+                    if (source != androidx.compose.ui.input.nestedscroll.NestedScrollSource.UserInput) return Offset.Zero
+                    // sobra de rolagem = a lista já chegou ao fim (y < 0) ou ao topo (y > 0)
+                    if (available.y < 0f && nextChapter != null) {
+                        overPull = (overPull - available.y * 0.5f).coerceAtMost(maxPullPx)
+                        return Offset(0f, available.y)
+                    }
+                    if (available.y > 0f && prevChapter != null) {
+                        overPull = (overPull - available.y * 0.5f).coerceAtLeast(-maxPullPx)
+                        return Offset(0f, available.y)
+                    }
+                    return Offset.Zero
+                }
+
+                override suspend fun onPreFling(available: androidx.compose.ui.unit.Velocity): androidx.compose.ui.unit.Velocity {
+                    // soltou o dedo: cancela
+                    if (overPull != 0f) {
+                        overPull = 0f
+                        return available
+                    }
+                    return androidx.compose.ui.unit.Velocity.Zero
+                }
+            }
+        }
+        LaunchedEffect(armedDir) {
+            if (armedDir != 0) {
+                haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                hold.animateTo(1f, androidx.compose.animation.core.tween(1000, easing = androidx.compose.animation.core.LinearEasing))
+                haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                overPull = 0f
+                if (armedDir > 0) onNext() else onPrev()
+            } else {
+                hold.snapTo(0f)
+            }
+        }
+
         if (!paged) {
             LazyColumn(
                 state = list,
                 contentPadding = PaddingValues(horizontal = side),
                 modifier = Modifier
                     .fillMaxSize()
+                    .nestedScroll(pullChapters)
+                    .graphicsLayer { translationY = -overPull }
                     .then(zoomModifier)
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onToggleUi() },
             ) {
@@ -641,6 +751,32 @@ private fun ChapterReader(
                     PageView(source, page, chapterKey, widthPx, crop, onLoaded = { loaded[i] = true })
                 }
                 item { endOfChapter() }
+            }
+        } else if (useCurl) {
+            PageCurlPager(
+                state = curlPager,
+                userScrollEnabled = scale <= 1.01f,
+                onDragStart = onHideUi,
+                onTap = { pos, width ->
+                    val third = width / 3f
+                    val at = curlPager.targetPage
+                    val normY = ((pos.y / heightPx.coerceAtLeast(1f)) * 2f - 1f).coerceIn(-0.75f, 0.75f)
+                    val tapTilt = if (kotlin.math.abs(normY) < 0.22f) 0.36f else normY
+                    when {
+                        pos.x < third && at > 0 -> scope.launch { curlPager.animateScrollToPage(at - 1, tapTilt) }
+                        pos.x > third * 2f && at < pages.size -> scope.launch { curlPager.animateScrollToPage(at + 1, tapTilt) }
+                        else -> onToggleUi()
+                    }
+                },
+                modifier = Modifier
+                    .fillMaxSize()
+                    .then(zoomModifier),
+            ) { p ->
+                Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
+                    Column(Modifier.fillMaxWidth().verticalScroll(scrollOf(p)).padding(horizontal = side)) {
+                        if (p < pages.size) PageView(source, pages[p], chapterKey, widthPx, crop, onLoaded = { loaded[p] = true }) else endOfChapter()
+                    }
+                }
             }
         } else {
             HorizontalPager(
@@ -650,15 +786,19 @@ private fun ChapterReader(
                 modifier = Modifier
                     .fillMaxSize()
                     .then(zoomModifier)
-                    .pointerInput(pages.size) {
+                    .pointerInput(pages.size, pageAnim) {
                         // toque: terço esquerdo volta, terço direito avança, centro mostra/esconde as barras
                         // (targetPage: toques rápidos seguidos somam, em vez de repetir a mesma página)
                         detectTapGestures { pos ->
                             val third = size.width / 3f
                             val at = pager.targetPage
                             when {
-                                pos.x < third && at > 0 -> scope.launch { pager.animateScrollToPage(at - 1) }
-                                pos.x > third * 2 && at < pages.size -> scope.launch { pager.animateScrollToPage(at + 1) }
+                                pos.x < third && at > 0 -> scope.launch {
+                                    if (pageAnim == PAGE_ANIM_NONE) pager.scrollToPage(at - 1) else pager.animateScrollToPage(at - 1)
+                                }
+                                pos.x > third * 2 && at < pages.size -> scope.launch {
+                                    if (pageAnim == PAGE_ANIM_NONE) pager.scrollToPage(at + 1) else pager.animateScrollToPage(at + 1)
+                                }
                                 else -> onToggleUi()
                             }
                         }
@@ -668,6 +808,40 @@ private fun ChapterReader(
                     Column(Modifier.fillMaxWidth().verticalScroll(scrollOf(p)).padding(horizontal = side)) {
                         if (p < pages.size) PageView(source, pages[p], chapterKey, widthPx, crop, onLoaded = { loaded[p] = true }) else endOfChapter()
                     }
+                }
+            }
+        }
+
+        // indicador do puxão: fica na faixa preta que abre entre a página e a borda da tela
+        val pullTarget = if (overPull > 0f) nextChapter else if (overPull < 0f) prevChapter else null
+        if (!paged && pullTarget != null) {
+            val toNext = overPull > 0f
+            val gap = with(density) { kotlin.math.abs(overPull).toDp() }
+            Box(
+                Modifier
+                    .align(if (toNext) Alignment.BottomCenter else Alignment.TopCenter)
+                    .fillMaxWidth()
+                    .height(gap)
+                    .clipToBounds()
+                    .graphicsLayer { alpha = (kotlin.math.abs(overPull) / armPx).coerceIn(0f, 1f) },
+                contentAlignment = Alignment.Center,
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.wrapContentHeight(unbounded = true)) {
+                    Box(contentAlignment = Alignment.Center) {
+                        CircularWavyProgressIndicator(
+                            progress = { if (armedDir != 0) hold.value else (kotlin.math.abs(overPull) / armPx).coerceIn(0f, 1f) * 0.15f },
+                            modifier = Modifier.size(40.dp),
+                        )
+                        Icon(if (toNext) SkipNextIcon else SkipPreviousIcon, null, tint = Color.White, modifier = Modifier.size(18.dp))
+                    }
+                    Text(
+                        if (armedDir != 0) "Segure…" else if (toNext) "Próximo: ${pullTarget.name}" else "Anterior: ${pullTarget.name}",
+                        color = Color.White,
+                        style = MaterialTheme.typography.labelLarge,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = 4.dp, start = 24.dp, end = 24.dp),
+                    )
                 }
             }
         }
@@ -1041,14 +1215,31 @@ private fun ReaderSettingsSheet(onDismiss: () -> Unit) {
     val filter by settings.readerFilter.collectAsState()
     val keepOn by settings.readerKeepOn.collectAsState()
     val speed by settings.readerAutoSpeed.collectAsState()
+    val pageAnim by settings.pageAnim.collectAsState()
     val sheet = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true)
     androidx.compose.material3.ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheet,
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 24.dp)) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp)
+                .padding(bottom = 24.dp),
+        ) {
             Text("Ajustes de leitura", style = MaterialTheme.typography.headlineSmallEmphasized)
+            Spacer(Modifier.height(16.dp))
+
+            val animLabels = listOf("Folhear", "Deslizar", "Nenhuma")
+            SettingHeader(BookOpenIcon, "Animação de página", animLabels.getOrElse(pageAnim) { "Folhear" })
+            Spacer(Modifier.height(8.dp))
+            ConnectedToggleGroup(
+                options = animLabels,
+                selected = pageAnim.coerceIn(0, 2),
+                onSelect = { settings.setPageAnim(it) },
+            )
             Spacer(Modifier.height(16.dp))
 
             SettingHeader(BrightnessIcon, "Brilho", if (brightness < 0f) "Do sistema" else "${(brightness * 100).roundToInt()}%")

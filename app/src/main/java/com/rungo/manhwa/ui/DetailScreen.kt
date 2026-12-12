@@ -279,7 +279,11 @@ fun DetailScreen(state: DetailState, coverKey: String? = null) {
         ).show()
     }
 
-    LaunchedEffect(Unit) { state.load() }
+    LaunchedEffect(Unit) {
+        // voltou do WebView (Cloudflare) com erro: busca de novo com os cookies novos, mesmo tendo cache
+        if (WebReturn.consume(state.manga.sourceId) && (state.error != null || state.chapters.isEmpty())) state.load(force = true)
+        else state.load()
+    }
     // a internet voltou e a lista não tinha carregado: busca de novo
     LaunchedEffect(online) { if (online && !state.loaded) state.load() }
 

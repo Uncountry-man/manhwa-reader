@@ -127,7 +127,11 @@ fun BrowseScreen(state: BrowseState) {
         ErrorBox("Fonte não encontrada. A extensão foi removida?", onRetry = { nav.pop() })
         return
     }
-    LaunchedEffect(Unit) { if (state.items.isEmpty() && state.page == 0) state.loadNext() }
+    LaunchedEffect(Unit) {
+        // voltou do WebView (Cloudflare) com erro na tela: tenta de novo com os cookies novos
+        if (WebReturn.consume(src.id) && state.error != null) state.loadNext()
+        else if (state.items.isEmpty() && state.page == 0) state.loadNext()
+    }
     val grid = rememberLazyGridState()
     val nearEnd by remember {
         derivedStateOf {

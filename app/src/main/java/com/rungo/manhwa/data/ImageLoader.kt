@@ -45,24 +45,32 @@ class ImageLoader(context: Context, private val network: NetworkHelper) {
         memory.get(url)?.let { return it }
         return withContext(Dispatchers.IO) {
             runCatching {
-                val file = File(coverDir, md5(url))
-                if (file.exists() && file.length() > 0L) {
-                    file.setLastModified(System.currentTimeMillis()) // LRU: usada agora
-                } else {
-                    val http = source as? HttpSource
-                    val client = http?.client ?: network.client
-                    val headers = http?.headers ?: Headers.headersOf()
-                    netLimit.withPermit {
-                        client.newCall(GET(url, headers)).awaitSuccess().use { resp ->
-                            val tmp = File(file.path + ".tmp")
-                            tmp.outputStream().use { resp.body.byteStream().copyTo(it) }
-                            tmp.renameTo(file)
-                        }
-                    }
-                }
+                val file = coverFile(url, source) ?: return@runCatching null
                 decodeSampled(file, maxWidth)?.let { toGpu(it) }?.asImageBitmap()?.also { memory.put(url, it) }
             }.getOrNull()
         }
+    }
+
+    /** Arquivo da capa no cache em disco, baixando se ainda não tiver (também usado pelos widgets). */
+    suspend fun coverFile(url: String, source: CatalogueSource?): File? = withContext(Dispatchers.IO) {
+        runCatching {
+            val file = File(coverDir, md5(url))
+            if (file.exists() && file.length() > 0L) {
+                file.setLastModified(System.currentTimeMillis()) // LRU: usada agora
+            } else {
+                val http = source as? HttpSource
+                val client = http?.client ?: network.client
+                val headers = http?.headers ?: Headers.headersOf()
+                netLimit.withPermit {
+                    client.newCall(GET(url, headers)).awaitSuccess().use { resp ->
+                        val tmp = File(file.path + ".tmp")
+                        tmp.outputStream().use { resp.body.byteStream().copyTo(it) }
+                        tmp.renameTo(file)
+                    }
+                }
+            }
+            file
+        }.getOrNull()
     }
 
     /** Baixa a imagem de uma página para o cache em disco. */

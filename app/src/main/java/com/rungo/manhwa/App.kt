@@ -92,6 +92,8 @@ class App : Application() {
         autoInstaller = AutoInstaller(extensions, settings).also { it.start() }
         updater = com.rungo.manhwa.data.Updater(this, network, json)
         downloads = com.rungo.manhwa.data.Downloads(this, json).also { it.init() }
+        // widgets da tela inicial acompanham a biblioteca
+        com.rungo.manhwa.widget.Widgets.observe(this)
     }
 
     override fun onTrimMemory(level: Int) {

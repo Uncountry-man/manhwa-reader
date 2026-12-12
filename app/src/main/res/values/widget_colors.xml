@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Widgets (antes do Android 12: roxo do app; do 12 em diante: cores do papel de parede) -->
+    <color name="widget_bg">#FFF7F2FA</color>
+    <color name="widget_on_bg">#FF1D1B20</color>
+    <color name="widget_on_bg_variant">#FF49454F</color>
+    <color name="widget_accent">#FF6750A4</color>
+    <color name="widget_on_accent">#FFFFFFFF</color>
+    <color name="widget_placeholder">#FFE7E0EC</color>
+</resources>

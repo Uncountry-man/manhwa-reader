@@ -20,6 +20,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.delay
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -32,6 +34,23 @@ import eu.kanade.tachiyomi.source.online.HttpSource
 import eu.kanade.tachiyomi.util.system.setDefaultSettings
 import eu.kanade.tachiyomi.util.system.setUserAgent
 
+/**
+ * Avisa a tela de baixo que o usuário voltou do WebView de uma fonte (provavelmente passou pelo
+ * Cloudflare), para ela tentar carregar de novo sozinha.
+ */
+object WebReturn {
+    private var sourceId: Long? = null
+
+    fun mark(id: Long?) { sourceId = id }
+
+    /** true uma vez só, se a última volta do WebView foi desta fonte. */
+    fun consume(id: Long?): Boolean {
+        if (id == null || sourceId != id) return false
+        sourceId = null
+        return true
+    }
+}
+
 /** WebView para passar por Cloudflare/captchas. Os cookies ficam salvos e o app passa a usá-los. */
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
@@ -41,11 +60,22 @@ fun WebScreen(url: String, sourceId: Long?) {
     var title by remember { mutableStateOf(url) }
     var loading by remember { mutableStateOf(true) }
     var webView by remember { mutableStateOf<WebView?>(null) }
+    // a página mostrou o desafio do Cloudflare e depois saiu dele: volta sozinho para o app
+    var sawChallenge by remember { mutableStateOf(false) }
+    var passed by remember { mutableStateOf(false) }
+    LaunchedEffect(passed) {
+        if (passed) {
+            CookieManager.getInstance().flush()
+            delay(900)
+            if (nav.current is Screen.Web) nav.pop()
+        }
+    }
 
     DisposableEffect(Unit) {
         onDispose {
             CookieManager.getInstance().flush()
             webView?.destroy()
+            WebReturn.mark(sourceId)
         }
     }
 
@@ -68,7 +98,8 @@ fun WebScreen(url: String, sourceId: Long?) {
         Column(Modifier.padding(pad).fillMaxSize()) {
             if (loading) androidx.compose.material3.LinearWavyProgressIndicator(Modifier.fillMaxWidth())
             Text(
-                "Resolva a verificação (se houver) e volte. Os cookies serão usados pelo app.",
+                if (passed) "Verificação concluída! Voltando para o app…"
+                else "Resolva a verificação (se houver). Quando passar, o app volta e recarrega sozinho.",
                 style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
                 modifier = Modifier.padding(horizontal = 12.dp(), vertical = 4.dp()),
             )
@@ -87,6 +118,8 @@ fun WebScreen(url: String, sourceId: Long?) {
                             override fun onPageFinished(view: WebView, url: String?) {
                                 loading = false
                                 title = view.title ?: url.orEmpty()
+                                if (isChallengeTitle(view.title)) sawChallenge = true
+                                else if (sawChallenge && !passed) passed = true
                             }
                         }
                         val headers = source?.headers?.toMultimap()
@@ -100,6 +133,13 @@ fun WebScreen(url: String, sourceId: Long?) {
             )
         }
     }
+}
+
+/** Títulos da página de verificação do Cloudflare (em vários idiomas). */
+private fun isChallengeTitle(t: String?): Boolean {
+    val s = t?.lowercase() ?: return false
+    return listOf("just a moment", "um momento", "un momento", "attention required", "checking your browser", "verifying", "verificando", "please wait")
+        .any { it in s }
 }
 
 private fun Int.dp() = androidx.compose.ui.unit.Dp(this.toFloat())
