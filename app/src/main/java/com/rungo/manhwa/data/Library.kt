@@ -41,6 +41,13 @@ class Library(context: Context, private val json: Json) {
 
     private val prefs = context.getSharedPreferences("library", Context.MODE_PRIVATE)
 
+    // Gravação em segundo plano e agrupada: converter o histórico inteiro para JSON a cada capítulo
+    // marcado como lido travava a rolagem do leitor. Os valores são imutáveis, então é seguro.
+    // Estes três precisam vir antes dos StateFlows: a primeira abertura chama save() durante a inicialização.
+    private val pending = java.util.concurrent.ConcurrentHashMap<String, () -> String>()
+    private val saveScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Default)
+    @Volatile private var saveJob: kotlinx.coroutines.Job? = null
+
     private val favSerializer = ListSerializer(MangaRef.serializer())
     private val readSerializer = MapSerializer(String.serializer(), ReadState.serializer())
 
@@ -282,12 +289,6 @@ class Library(context: Context, private val json: Json) {
 
     private fun <T> load(key: String, s: kotlinx.serialization.KSerializer<T>): T? =
         prefs.getString(key, null)?.let { runCatching { json.decodeFromString(s, it) }.getOrNull() }
-
-    // Gravação em segundo plano e agrupada: converter o histórico inteiro para JSON a cada capítulo
-    // marcado como lido travava a rolagem do leitor. Os valores são imutáveis, então é seguro.
-    private val pending = java.util.concurrent.ConcurrentHashMap<String, () -> String>()
-    private val saveScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Default)
-    @Volatile private var saveJob: kotlinx.coroutines.Job? = null
 
     private fun <T> save(key: String, s: kotlinx.serialization.KSerializer<T>, value: T) {
         pending[key] = { json.encodeToString(s, value) }
