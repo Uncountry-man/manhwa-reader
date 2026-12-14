@@ -1,4 +1,2 @@
-## Correções
-- O app fechava sozinho logo ao abrir (em instalações novas ou sem categorias salvas na Biblioteca). Corrigido
-
-**O Komi não abre no seu celular?** Ele não consegue se atualizar sozinho: baixe o APK aqui e instale por cima. Sua biblioteca é mantida.
+## Novidades
+- **Escolha o que você quer ver**: desmarque os gêneros que não te interessam (ex.: Romance, Terror) e eles somem do Início, do Feed, das categorias e das buscas. Na primeira abertura aparece nas boas-vindas; depois fica em Mais → Ajustes → Gêneros

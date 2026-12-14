@@ -99,13 +99,13 @@ class BrowseState(val sourceId: Long) {
                     when (mode) {
                         BrowseMode.POPULAR -> src.getPopularManga(p)
                         BrowseMode.LATEST -> src.getLatestUpdates(p)
-                        BrowseMode.SEARCH -> src.getSearchManga(p, query, src.getFilterList())
-                    }
+                        BrowseMode.SEARCH -> src.getSearchManga(p, query, src.getFilterList().also { GenreFilter.exclude(it) })
+                    }.let { it to GenreFilter.refs(it.mangas, src.id) }
                 }
                 val known = items.map { it.url }.toHashSet()
-                items += result.mangas.filter { known.add(it.url) }.map { it.toRef(src.id) }
+                items += result.second.filter { known.add(it.url) }
                 page = p
-                hasNext = result.hasNextPage && result.mangas.isNotEmpty()
+                hasNext = result.first.hasNextPage && result.first.mangas.isNotEmpty()
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Throwable) {
@@ -232,9 +232,9 @@ class GlobalSearchState(val query: String) {
                     limit.withPermit {
                         try {
                             val res = withTimeout(30_000) {
-                                row.source.getSearchManga(1, query, row.source.getFilterList())
+                                row.source.getSearchManga(1, query, row.source.getFilterList().also { GenreFilter.exclude(it) })
                             }
-                            row.items = res.mangas.map { it.toRef(row.source.id) }
+                            row.items = GenreFilter.refs(res.mangas, row.source.id)
                         } catch (e: Throwable) {
                             row.error = e.friendly()
                         } finally {

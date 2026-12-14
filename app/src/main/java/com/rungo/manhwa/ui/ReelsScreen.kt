@@ -264,7 +264,7 @@ class ReelsState private constructor() {
                 val res = fetchLimit.withPermit {
                     withTimeout(15_000) { withContext(Dispatchers.IO) { f.source.getPopularManga(p) } }
                 }
-                f.buffer += res.mangas.map { it.toRef(f.source.id) }.shuffled()
+                f.buffer += withContext(Dispatchers.IO) { GenreFilter.refs(res.mangas, f.source.id) }.shuffled()
                 f.page = p
                 f.hasNext = res.hasNextPage && res.mangas.isNotEmpty()
                 if (res.mangas.isNotEmpty()) anySource = true
@@ -363,6 +363,7 @@ class ReelsState private constructor() {
         var chapters = ChapterCache.load(m.key)
         val cached = withContext(Dispatchers.IO) { MetaCache.get(m.key) }
         if (cached?.hasDetails == true) item.details = withContext(Dispatchers.Default) { MetaCache.toManga(cached) }
+        if (GenreFilter.hides(cached?.genre)) error("gênero escondido")
         if (chapters.isEmpty()) {
             val sm = SManga.create().apply {
                 url = m.url
@@ -378,10 +379,11 @@ class ReelsState private constructor() {
             if (chapters.isEmpty()) error("sem capítulos")
             ChapterCache.map[m.key] = chapters
             item.details = d
-            // algumas fontes só mandam a capa nos detalhes
-            if (m.thumbnailUrl.isNullOrBlank()) checkCover(item, d.thumbnail_url)
             val list = chapters
             withContext(Dispatchers.IO) { MetaCache.put(m.key, d, list, m.title, m.url) }
+            if (GenreFilter.hides(d.genre)) error("gênero escondido")
+            // algumas fontes só mandam a capa nos detalhes
+            if (m.thumbnailUrl.isNullOrBlank()) checkCover(item, d.thumbnail_url)
         }
         // a lista vem do mais novo para o mais antigo (igual ao "Começar a ler" do Detalhe)
         val ch = chapters.last()
@@ -476,8 +478,8 @@ class ReelsState private constructor() {
         private var cached: Pair<String, ReelsState>? = null
 
         /** Um feed por combinação de idiomas/+18; trocar de aba e voltar mantém posição e itens. */
-        fun of(nsfw: Boolean, langs: Set<String>): ReelsState {
-            val k = "$nsfw|${langs.sorted()}"
+        fun of(nsfw: Boolean, langs: Set<String>, hidden: Set<String> = emptySet()): ReelsState {
+            val k = "$nsfw|${langs.sorted()}|${hidden.sorted()}"
             cached?.let { (key, st) -> if (key == k) return st else st.items.forEach { it.job?.cancel() } }
             return ReelsState().also { cached = k to it }
         }
@@ -505,7 +507,8 @@ fun ReelsTab(onOpenSources: () -> Unit) {
                 Box(Modifier.fillMaxSize().statusBarsPadding()) { NoSourcesState(onOpenSources) }
                 return@Box
             }
-            val state = remember(nsfw, langs) { ReelsState.of(nsfw, langs) }
+            val hiddenGenres by App.instance.settings.hiddenGenres.collectAsState()
+            val state = remember(nsfw, langs, hiddenGenres) { ReelsState.of(nsfw, langs, hiddenGenres) }
             // Tablet / tela deitada: o feed vira uma coluna em pé no centro (proporção de celular),
             // com a capa da obra atual borrada preenchendo as laterais.
             val wide = isWideLayout()

@@ -329,6 +329,10 @@ private fun ReadingSettings() {
     val langs by settings.langs.collectAsState()
     var manageCats by remember { mutableStateOf(false) }
     if (manageCats) ManageCategoriesSheet(onDismiss = { manageCats = false })
+    val hiddenGenres by settings.hiddenGenres.collectAsState()
+    val pt = langs.isEmpty() || langs.any { it == "pt" || it == "es" }
+    var pickGenres by remember { mutableStateOf(false) }
+    if (pickGenres) GenresSheet(pt, onDismiss = { pickGenres = false })
     // ligar +18 instala as fontes adultas: mostra a tela "Preparando" enquanto isso
     fun setNsfw(on: Boolean) {
         haptic.performHapticFeedback(if (on) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff)
@@ -341,6 +345,9 @@ private fun ReadingSettings() {
                 SettingRow(shape, LanguageIcon, "Idiomas", langs.sorted().joinToString(", ").ifBlank { "Nenhum" }, onClick = {
                     settings.reopenOnboarding()
                 })
+            },
+            { shape ->
+                SettingRow(shape, TuneIcon, "Gêneros", hiddenGenresSummary(hiddenGenres, pt), onClick = { pickGenres = true })
             },
             { shape ->
                 SettingRow(shape, LabelIcon, "Categorias da Biblioteca", "Criar, renomear, ordenar e apagar", onClick = { manageCats = true })

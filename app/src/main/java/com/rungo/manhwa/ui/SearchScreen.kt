@@ -143,8 +143,9 @@ fun SearchScreen() {
         if (query.isNotBlank()) nav.push(Screen.GlobalSearch(query.trim()))
     }
     // Adultos só com o conteúdo +18 ligado, e sempre no fim
-    val genres = remember(pt, nsfw) {
-        GENRES.filter { it.aliases.isNotEmpty() && it.id != "adult" }
+    val hidden by App.instance.settings.hiddenGenres.collectAsState()
+    val genres = remember(pt, nsfw, hidden) {
+        GenreFilter.choices.filter { it.id !in hidden }
             .sortedWith(compareBy(java.text.Collator.getInstance(java.util.Locale("pt"))) { it.label(pt) }) +
             (if (nsfw) GENRES.filter { it.id == "adult" } else emptyList())
     }
@@ -262,7 +263,8 @@ fun GenreScreen(genre: Genre) {
     val langs by App.instance.settings.langs.collectAsState()
     val pt = langs.isEmpty() || langs.any { it == "pt" || it == "es" }
     val nsfw by App.instance.settings.allowNsfw.collectAsState()
-    val state = remember(genre, nsfw) { FeedState.of(genre, nsfw) }
+    val hidden by App.instance.settings.hiddenGenres.collectAsState()
+    val state = remember(genre, nsfw, hidden) { FeedState.of(genre, nsfw, hidden) }
     Scaffold(
         topBar = {
             TopAppBar(

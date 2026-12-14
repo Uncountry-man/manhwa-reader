@@ -1,6 +1,7 @@
 package com.rungo.manhwa.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -171,6 +172,7 @@ fun WelcomeScreen() {
     val settings = App.instance.settings
     // ao reabrir "Idiomas" (já viu a apresentação), vai direto à escolha
     var step by rememberSaveable { mutableIntStateOf(if (settings.introSeen.value) 1 else 0) }
+    var chosenLangs by rememberSaveable { mutableStateOf(emptyList<String>()) }
     val motion = MaterialTheme.motionScheme
     AnimatedContent(
         targetState = step,
@@ -186,9 +188,19 @@ fun WelcomeScreen() {
                 settings.setIntroSeen()
                 step = 1
             })
-        } else {
+        } else if (s == 1) {
             val reopened = settings.langs.value.isNotEmpty()
-            LanguagesStep(onBack = if (reopened) ({ settings.cancelReopen() }) else ({ step = 0 }))
+            LanguagesStep(
+                onBack = if (reopened) ({ settings.cancelReopen() }) else ({ step = 0 }),
+                // reabrir "Idiomas" pelos Ajustes não repete a escolha de gêneros (ela tem linha própria lá)
+                onContinue = { l -> if (reopened) settings.finishOnboarding(l) else { chosenLangs = l.toList(); step = 2 } },
+            )
+        } else {
+            GenresStep(
+                pt = chosenLangs.isEmpty() || chosenLangs.any { it == "pt" || it == "es" },
+                onBack = { step = 1 },
+                onContinue = { settings.finishOnboarding(chosenLangs.toSet()) },
+            )
         }
     }
 }
@@ -311,7 +323,7 @@ private fun IntroPager(onDone: () -> Unit) {
 }
 
 @Composable
-private fun LanguagesStep(onBack: () -> Unit) {
+private fun LanguagesStep(onBack: () -> Unit, onContinue: (Set<String>) -> Unit) {
     val settings = App.instance.settings
     var selected by rememberSaveable { mutableStateOf(settings.langs.value.ifEmpty { setOf("pt") }.toList()) }
     BackHandler(onBack = onBack)
@@ -368,8 +380,35 @@ private fun LanguagesStep(onBack: () -> Unit) {
         }
         Spacer(Modifier.height(12.dp))
         Button(
-            onClick = { settings.finishOnboarding(selected.toSet()) },
+            onClick = { onContinue(selected.toSet()) },
             enabled = selected.isNotEmpty(),
+            modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp).height(64.dp),
+            shapes = ButtonDefaults.shapes(),
+        ) { Text("Continuar", style = MaterialTheme.typography.titleMediumEmphasized) }
+    }
+}
+
+/** Boas-vindas, 3º passo: o que a pessoa quer ver. Tudo marcado; desmarcar esconde o gênero. */
+@Composable
+private fun GenresStep(pt: Boolean, onBack: () -> Unit, onContinue: () -> Unit) {
+    BackHandler(onBack = onBack)
+    Column(Modifier.fillMaxSize().safeDrawingPadding().centeredMaxWidth().padding(horizontal = 20.dp)) {
+        IconButton(onClick = onBack, modifier = Modifier.padding(top = 4.dp)) {
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, "Voltar")
+        }
+        Text("O que você quer ver?", style = MaterialTheme.typography.headlineMediumEmphasized)
+        Spacer(Modifier.height(8.dp))
+        Text(
+            "Desmarque os gêneros que não te interessam: eles não aparecem no Início, no Feed nem nas buscas. " +
+                "Dá para mudar depois em Mais → Ajustes.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(20.dp))
+        GenrePicker(pt, Modifier.weight(1f).verticalScroll(androidx.compose.foundation.rememberScrollState()))
+        Spacer(Modifier.height(12.dp))
+        Button(
+            onClick = onContinue,
             modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp).height(64.dp),
             shapes = ButtonDefaults.shapes(),
         ) { Text("Continuar", style = MaterialTheme.typography.titleMediumEmphasized) }

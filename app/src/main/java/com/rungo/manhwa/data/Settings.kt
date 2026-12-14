@@ -100,6 +100,20 @@ class Settings(context: Context) {
     }
 
     /**
+     * Gêneros escondidos (ids de [com.rungo.manhwa.ui.GENRES], ex.: "romance"): obras com eles
+     * não aparecem no Início, no Feed, nas categorias nem nas buscas. Padrão: nenhum.
+     */
+    private val _hiddenGenres = MutableStateFlow(prefs.getStringSet("hiddenGenres", emptySet()).orEmpty().toSet())
+    val hiddenGenres: StateFlow<Set<String>> = _hiddenGenres.asStateFlow()
+
+    fun setGenreHidden(id: String, hidden: Boolean) {
+        val now = if (hidden) _hiddenGenres.value + id else _hiddenGenres.value - id
+        if (now == _hiddenGenres.value) return
+        prefs.edit().putStringSet("hiddenGenres", now).apply()
+        _hiddenGenres.value = now
+    }
+
+    /**
      * Pacotes que o usuário removeu manualmente: a instalação automática não
      * os reinstala (até ele instalar de novo pela tela de Extensões).
      */

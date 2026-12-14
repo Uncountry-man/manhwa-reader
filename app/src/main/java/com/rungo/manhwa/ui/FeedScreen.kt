@@ -162,6 +162,53 @@ private fun applyGenre(filters: FilterList, aliases: Set<String>): Boolean {
     return false
 }
 
+/**
+ * Gêneros que o usuário escondeu ([com.rungo.manhwa.data.Settings.hiddenGenres]).
+ * Nas buscas por filtro, pede à fonte para excluir o gênero (quando ela permite); e tira da lista
+ * as obras cujo gênero já é conhecido (vem na lista da fonte ou ficou no [com.rungo.manhwa.data.MetaCache]).
+ */
+object GenreFilter {
+    /** Gêneros que dá para esconder. Adultos fica de fora: tem a chave própria do +18. */
+    val choices: List<Genre> get() = GENRES.filter { it.aliases.isNotEmpty() && it.id != "adult" }
+
+    private fun hiddenAliases(): Set<String> {
+        val h = App.instance.settings.hiddenGenres.value
+        if (h.isEmpty()) return emptySet()
+        return GENRES.filter { it.id in h }.flatMapTo(HashSet()) { it.aliases }
+    }
+
+    /** [genres] no formato das fontes: "Ação, Romance; Fantasia". */
+    fun hides(genres: String?, aliases: Set<String> = hiddenAliases()): Boolean {
+        if (genres.isNullOrBlank() || aliases.isEmpty()) return false
+        return genres.split(',', ';', '/', '|').any { norm(it) in aliases }
+    }
+
+    /** Converte a página da fonte para [MangaRef] já sem as obras de gêneros escondidos. Chamar fora da thread principal. */
+    fun refs(mangas: List<SManga>, sourceId: Long): List<MangaRef> {
+        val aliases = hiddenAliases()
+        if (aliases.isEmpty()) return mangas.map { it.toRef(sourceId) }
+        return mangas.mapNotNull { sm ->
+            val ref = sm.toRef(sourceId)
+            val g = runCatching { sm.genre }.getOrNull() ?: com.rungo.manhwa.data.MetaCache.get(ref.key)?.genre
+            if (hides(g, aliases)) null else ref
+        }
+    }
+
+    /** Marca os gêneros escondidos como "excluir" nos filtros da fonte (só existe em filtros de 3 estados). */
+    fun exclude(filters: FilterList) {
+        val aliases = hiddenAliases()
+        if (aliases.isEmpty()) return
+        fun mark(t: Filter.TriState) { if (norm(t.name) in aliases && t.state == Filter.TriState.STATE_IGNORE) t.state = Filter.TriState.STATE_EXCLUDE }
+        for (f in filters) {
+            when (f) {
+                is Filter.Group<*> -> f.state.forEach { if (it is Filter.TriState) mark(it) }
+                is Filter.TriState -> mark(f)
+                else -> {}
+            }
+        }
+    }
+}
+
 private val feedScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
 /**
@@ -291,10 +338,11 @@ class FeedState(val genre: Genre) {
                 } else {
                     val filters = src.getFilterList()
                     applyGenre(filters, genre.aliases)
+                    GenreFilter.exclude(filters)
                     src.getSearchManga(p, "", filters)
                 }
             }
-            f.buffer += res.mangas.map { it.toRef(src.id) }
+            f.buffer += GenreFilter.refs(res.mangas, src.id)
             f.page = p
             f.hasNext = res.hasNextPage && res.mangas.isNotEmpty()
         } catch (e: Throwable) {
@@ -312,8 +360,11 @@ class FeedState(val genre: Genre) {
         private val cache = HashMap<String, FeedState>()
 
         /** Cache em memória por gênero: voltar para a Home não refaz as consultas. */
-        fun of(genre: Genre, nsfw: Boolean = App.instance.settings.allowNsfw.value): FeedState =
-            cache.getOrPut("${genre.id}|$nsfw") { FeedState(genre) }
+        fun of(
+            genre: Genre,
+            nsfw: Boolean = App.instance.settings.allowNsfw.value,
+            hidden: Set<String> = App.instance.settings.hiddenGenres.value,
+        ): FeedState = cache.getOrPut("${genre.id}|$nsfw|${hidden.sorted()}") { FeedState(genre) }
     }
 }
 
@@ -330,7 +381,8 @@ fun FeedTab(onOpenSources: () -> Unit) {
     val nsfw by App.instance.settings.allowNsfw.collectAsState()
     val available by mgr.available.collectAsState()
     val hasSources = remember(installed, langs, nsfw, available) { mgr.visibleSources(installed, langs, nsfw).isNotEmpty() }
-    val state = remember(nsfw) { FeedState.of(GENRES.first(), nsfw) }
+    val hiddenGenres by App.instance.settings.hiddenGenres.collectAsState()
+    val state = remember(nsfw, hiddenGenres) { FeedState.of(GENRES.first(), nsfw, hiddenGenres) }
 
     // "Continuar lendo": obras do histórico com capítulo em andamento e fonte instalada
     val history by App.instance.library.history.collectAsState()
