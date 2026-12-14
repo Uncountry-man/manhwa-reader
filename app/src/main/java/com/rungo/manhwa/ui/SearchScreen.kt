@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -61,6 +62,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.rungo.manhwa.App
 import com.rungo.manhwa.R
 import androidx.compose.foundation.Image
@@ -109,7 +111,7 @@ object GenreArt {
     }
 
     /** Chamado da Início: quando a busca abrir, as imagens já estão prontas. */
-    suspend fun preload() = GENRES.forEach { load(it.id) }
+    suspend fun preload() = GENRES.filter { it.category }.forEach { load(it.id) }
 }
 
 /** Imagem fixa de cada categoria (embutida no app: nada a baixar ao abrir a busca). */
@@ -145,7 +147,7 @@ fun SearchScreen() {
     // Adultos só com o conteúdo +18 ligado, e sempre no fim
     val hidden by App.instance.settings.hiddenGenres.collectAsState()
     val genres = remember(pt, nsfw, hidden) {
-        GenreFilter.choices.filter { it.id !in hidden }
+        GenreFilter.choices.filter { it.category && it.id !in hidden }
             .sortedWith(compareBy(java.text.Collator.getInstance(java.util.Locale("pt"))) { it.label(pt) }) +
             (if (nsfw) GENRES.filter { it.id == "adult" } else emptyList())
     }
@@ -189,7 +191,7 @@ fun SearchScreen() {
     }
 }
 
-/** Card colorido da categoria com a capa de uma obra do gênero entrando em diagonal pela direita. */
+/** Card colorido da categoria: ícone e nome à esquerda, capa de uma obra do gênero à direita, separadas por uma borda orgânica. */
 @Composable
 private fun CategoryCard(genre: Genre, label: String, onClick: () -> Unit) {
     val haptic = LocalHapticFeedback.current
@@ -214,23 +216,8 @@ private fun CategoryCard(genre: Genre, label: String, onClick: () -> Unit) {
                 Modifier
                     .align(Alignment.CenterEnd)
                     .fillMaxHeight()
-                    .fillMaxWidth(0.62f)
-                    .clip(GenericShape { size, _ ->
-                        moveTo(size.width * 0.38f, 0f)
-                        lineTo(size.width, 0f)
-                        lineTo(size.width, size.height)
-                        lineTo(0f, size.height)
-                        close()
-                    })
-                    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-                    .drawWithContent {
-                        drawContent()
-                        // dissolve a capa na cor do card, da esquerda para a direita
-                        drawRect(
-                            Brush.horizontalGradient(0f to Color.Transparent, 0.55f to Color.Black),
-                            blendMode = BlendMode.DstIn,
-                        )
-                    },
+                    .fillMaxWidth(IMAGE_FRACTION)
+                    .clip(organicEdge),
             ) {
                 val art by androidx.compose.runtime.produceState(GenreArt.cached(genre.id), genre.id) {
                     if (value == null) value = GenreArt.load(genre.id)
@@ -244,15 +231,55 @@ private fun CategoryCard(genre: Genre, label: String, onClick: () -> Unit) {
                 ) }
             }
         }
-        Text(
-            label,
-            style = MaterialTheme.typography.titleLargeEmphasized,
-            color = content,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.align(Alignment.CenterStart).padding(start = 18.dp, end = 56.dp),
+        // o texto fica só na parte de cor sólida: termina antes do ponto mais à esquerda da borda
+        Column(Modifier.align(Alignment.CenterStart).fillMaxWidth(TEXT_FRACTION).padding(start = 16.dp, end = 4.dp)) {
+            Icon(genreIcon(genre.id), null, tint = content.copy(alpha = 0.85f), modifier = Modifier.size(24.dp))
+            Spacer(Modifier.height(4.dp))
+            Text(
+                label,
+                style = MaterialTheme.typography.titleLargeEmphasized,
+                color = content,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                // nomes longos ("Ficção científica") diminuem até caber na parte de cor
+                autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = 22.sp, stepSize = 1.sp),
+            )
+        }
+    }
+}
+
+/**
+ * Borda orgânica entre a cor do card e a capa (a mesma em todos): posição x da borda, em fração
+ * da largura da área da capa, em 5 alturas ligadas por curvas suaves.
+ */
+/** Largura da área da capa (a partir da direita) e da área do texto (a partir da esquerda). */
+private const val IMAGE_FRACTION = 0.5f
+private const val TEXT_FRACTION = 0.55f // < 1 - IMAGE_FRACTION * (1 - menor x da borda ≈ 0.12)
+
+private val ORGANIC_EDGE = floatArrayOf(0.34f, 0.14f, 0.26f, 0.40f, 0.36f)
+
+private val organicEdge = GenericShape { size, _ ->
+    val xs = ORGANIC_EDGE
+    val n = xs.size
+    // pontos um pouco além do topo e da base: a curva entra e sai do card sem ponta
+    val pts = List(n) { i ->
+        androidx.compose.ui.geometry.Offset(xs[i] * size.width, (i / (n - 1f)) * size.height * 1.1f - size.height * 0.05f)
+    }
+    moveTo(size.width, -1f)
+    lineTo(pts[0].x, -1f)
+    lineTo(pts[0].x, pts[0].y)
+    // Catmull-Rom → Bézier cúbica
+    for (i in 0 until n - 1) {
+        val p0 = pts[maxOf(i - 1, 0)]; val p1 = pts[i]; val p2 = pts[i + 1]; val p3 = pts[minOf(i + 2, n - 1)]
+        cubicTo(
+            p1.x + (p2.x - p0.x) / 6f, p1.y + (p2.y - p0.y) / 6f,
+            p2.x - (p3.x - p1.x) / 6f, p2.y - (p3.y - p1.y) / 6f,
+            p2.x, p2.y,
         )
     }
+    lineTo(pts[n - 1].x, size.height + 1f)
+    lineTo(size.width, size.height + 1f)
+    close()
 }
 
 /** Feed de um gênero, aberto por uma categoria da busca. */

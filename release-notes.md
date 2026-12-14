@@ -1,2 +1,4 @@
 ## Novidades
-- **Escolha o que você quer ver**: desmarque os gêneros que não te interessam (ex.: Romance, Terror) e eles somem do Início, do Feed, das categorias e das buscas. Na primeira abertura aparece nas boas-vindas; depois fica em Mais → Ajustes → Gêneros
+- **Gêneros em lista**: a escolha de gêneros agora é uma lista com ícones e caixas de seleção, com muito mais gêneros para esconder (BL, Harém, Ecchi, Isekai, Cultivo, Gore...). Fica em Mais → Leitura → Gêneros
+- **Seleção de capítulos mais bonita**: nova barra flutuante com botão de destaque "Marcar como lido" e dicas ao segurar os ícones
+- Melhorias na busca e no Feed

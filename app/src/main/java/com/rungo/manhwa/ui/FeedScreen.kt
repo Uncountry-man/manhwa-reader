@@ -100,7 +100,14 @@ import com.rungo.manhwa.data.SeenHistory
 import kotlin.random.Random
 
 /** Gênero do feed. [aliases] (sem acento, minúsculo) casam com os nomes dos filtros das fontes (pt/en/es). */
-data class Genre(val id: String, val pt: String, val en: String, val aliases: Set<String>) {
+data class Genre(
+    val id: String,
+    val pt: String,
+    val en: String,
+    val aliases: Set<String>,
+    /** false: só serve para esconder (Ajustes → Gêneros); não vira categoria com capa na busca. */
+    val category: Boolean = true,
+) {
     fun label(pt: Boolean) = if (pt) this.pt else en
 }
 
@@ -120,6 +127,54 @@ val GENRES = listOf(
     Genre("supernatural", "Sobrenatural", "Supernatural", setOf("supernatural", "sobrenatural")),
     Genre("mystery", "Mistério", "Mystery", setOf("mystery", "misterio")),
     Genre("scifi", "Ficção científica", "Sci-fi", setOf("sci-fi", "sci fi", "scifi", "science fiction", "ficcao cientifica", "ciencia ficcion")),
+    // os de baixo só servem para esconder (Ajustes → Gêneros); não têm capa de categoria
+    Genre("bl", "Yaoi / BL", "Yaoi / BL", setOf("yaoi", "bl", "boys love", "boys' love", "boy's love", "boyslove", "shounen ai", "shonen ai", "shounen-ai", "shonen-ai"), category = false),
+    Genre("gl", "Yuri / GL", "Yuri / GL", setOf("yuri", "gl", "girls love", "girls' love", "girl's love", "girlslove", "shoujo ai", "shojo ai", "shoujo-ai", "shojo-ai"), category = false),
+    Genre("harem", "Harém", "Harem", setOf("harem"), category = false),
+    Genre("reverse_harem", "Harém reverso", "Reverse harem", setOf("reverse harem", "harem reverso", "harem inverso"), category = false),
+    Genre("ecchi", "Ecchi", "Ecchi", setOf("ecchi", "etchi"), category = false),
+    Genre("gender_bender", "Troca de gênero", "Gender bender", setOf("gender bender", "genderswap", "gender swap", "troca de genero", "cambio de genero"), category = false),
+    Genre("crossdressing", "Crossdressing", "Crossdressing", setOf("crossdressing", "crossdresser", "cross-dressing"), category = false),
+    Genre("shounen", "Shounen", "Shounen", setOf("shounen", "shonen"), category = false),
+    Genre("shoujo", "Shoujo", "Shoujo", setOf("shoujo", "shojo"), category = false),
+    Genre("seinen", "Seinen", "Seinen", setOf("seinen"), category = false),
+    Genre("josei", "Josei", "Josei", setOf("josei"), category = false),
+    Genre("psychological", "Psicológico", "Psychological", setOf("psychological", "psicologico"), category = false),
+    Genre("tragedy", "Tragédia", "Tragedy", setOf("tragedy", "tragedia"), category = false),
+    Genre("thriller", "Suspense", "Thriller", setOf("thriller", "suspense", "suspenso"), category = false),
+    Genre("gore", "Gore", "Gore", setOf("gore"), category = false),
+    Genre("crime", "Crime / Policial", "Crime", setOf("crime", "police", "policial", "policiaco", "detective", "detetive"), category = false),
+    Genre("mafia", "Máfia / Gangues", "Gangsters", setOf("mafia", "gangster", "gangsters", "yakuza"), category = false),
+    Genre("delinquents", "Delinquentes", "Delinquents", setOf("delinquents", "delinquentes", "delincuentes"), category = false),
+    Genre("revenge", "Vingança", "Revenge", setOf("revenge", "vinganca", "venganza"), category = false),
+    Genre("villainess", "Vilã", "Villainess", setOf("villainess", "vila", "villana"), category = false),
+    Genre("reincarnation", "Reencarnação", "Reincarnation", setOf("reincarnation", "reencarnacao", "reencarnacion", "transmigration", "transmigracao", "transmigracion"), category = false),
+    Genre("regression", "Regressão / Viagem no tempo", "Regression / Time travel", setOf("regression", "regressao", "regresion", "time travel", "viagem no tempo", "viaje en el tiempo", "regressor"), category = false),
+    Genre("system", "Sistema / Jogo", "System / Game", setOf("system", "sistema", "game", "games", "jogo", "jogos", "juegos", "video games", "videogames", "gamer", "virtual reality", "realidade virtual", "rpg"), category = false),
+    Genre("dungeon", "Dungeons / Torre", "Dungeons / Tower", setOf("dungeon", "dungeons", "masmorra", "masmorras", "tower", "torre"), category = false),
+    Genre("cultivation", "Cultivo / Wuxia", "Cultivation / Wuxia", setOf("cultivation", "cultivo", "wuxia", "xianxia", "xuanhuan"), category = false),
+    Genre("magic", "Magia", "Magic", setOf("magic", "magia", "mago", "magos", "witch", "bruxa"), category = false),
+    Genre("monsters", "Monstros", "Monsters", setOf("monsters", "monstros", "monstruos", "monster"), category = false),
+    Genre("demons", "Demônios", "Demons", setOf("demons", "demonios", "demon"), category = false),
+    Genre("vampires", "Vampiros", "Vampires", setOf("vampire", "vampires", "vampiro", "vampiros"), category = false),
+    Genre("zombies", "Zumbis", "Zombies", setOf("zombie", "zombies", "zumbi", "zumbis"), category = false),
+    Genre("apocalypse", "Pós-apocalíptico", "Post-apocalyptic", setOf("post-apocalyptic", "post apocalyptic", "apocalypse", "apocalipse", "apocalipsis", "pos-apocaliptico", "pos apocaliptico", "postapocaliptico"), category = false),
+    Genre("survival", "Sobrevivência", "Survival", setOf("survival", "sobrevivencia"), category = false),
+    Genre("superhero", "Super-heróis", "Superhero", setOf("superhero", "superheroes", "super hero", "super-herois", "super herois", "superheroes", "superpoderes", "super power", "superpower"), category = false),
+    Genre("military", "Militar / Guerra", "Military / War", setOf("military", "militar", "war", "guerra"), category = false),
+    Genre("mecha", "Mecha", "Mecha", setOf("mecha", "robots", "robos"), category = false),
+    Genre("aliens", "Alienígenas", "Aliens", setOf("aliens", "alien", "alienigenas", "extraterrestres"), category = false),
+    Genre("historical", "Histórico", "Historical", setOf("historical", "historico", "historia", "history"), category = false),
+    Genre("royalty", "Realeza / Nobreza", "Royalty / Nobility", setOf("royalty", "realeza", "nobility", "nobreza", "nobleza", "royal family"), category = false),
+    Genre("sports", "Esportes", "Sports", setOf("sports", "sport", "esportes", "esporte", "deportes", "deporte"), category = false),
+    Genre("music", "Música", "Music", setOf("music", "musica"), category = false),
+    Genre("cooking", "Culinária", "Cooking", setOf("cooking", "culinaria", "cocina", "gourmet", "comida", "food"), category = false),
+    Genre("medical", "Medicina", "Medical", setOf("medical", "medico", "medicina", "medicine"), category = false),
+    Genre("office", "Escritório", "Office", setOf("office", "office workers", "escritorio", "workplace", "trabalho"), category = false),
+    Genre("family", "Família", "Family", setOf("family", "familia"), category = false),
+    Genre("animals", "Animais", "Animals", setOf("animals", "animais", "animales", "pets"), category = false),
+    Genre("philosophical", "Filosófico", "Philosophical", setOf("philosophical", "filosofico"), category = false),
+    Genre("tragic_romance", "Melodrama", "Melodrama", setOf("melodrama"), category = false),
     // só aparece na busca com o conteúdo +18 ligado
     Genre("adult", "Adultos", "Adult", setOf("adult", "adulto", "adultos", "+18", "18+", "smut", "hentai", "mature", "maduro", "erotico", "erotica", "conteudo adulto")),
 )

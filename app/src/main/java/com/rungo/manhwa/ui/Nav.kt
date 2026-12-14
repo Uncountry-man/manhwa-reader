@@ -46,6 +46,8 @@ sealed class Screen {
     class Notifications : Screen()
     /** Mais → Estatísticas (sequência, tempo, calendário de leitura). */
     class Stats : Screen()
+    /** Ajustes → Gêneros (quais gêneros aparecem). */
+    class Genres : Screen()
     /** Planos do Komi VIP. */
     class VipPlans : Screen()
 }

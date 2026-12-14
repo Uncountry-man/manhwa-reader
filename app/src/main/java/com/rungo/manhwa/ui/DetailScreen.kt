@@ -11,6 +11,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.PlainTooltip
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -841,6 +842,10 @@ private fun SelectionBar(count: Int, onClose: () -> Unit, onSelectAll: () -> Uni
     }
 }
 
+/**
+ * Ações da seleção de capítulos: barra flutuante do M3 Expressive (cor vibrante, botões de ícone
+ * com dica ao segurar) e o botão de destaque "Marcar como lido" ao lado.
+ */
 @Composable
 private fun SelectionActions(
     onRead: () -> Unit,
@@ -849,32 +854,37 @@ private fun SelectionActions(
     onDownload: (() -> Unit)?,
     onDelete: (() -> Unit)?,
 ) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .padding(12.dp)
-            .navigationBarsPadding()
-            .clip(RoundedCornerShape(28.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-            .padding(vertical = 6.dp),
-        horizontalArrangement = Arrangement.SpaceEvenly,
+    Box(
+        Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 16.dp),
+        contentAlignment = Alignment.Center,
     ) {
-        SelAction(DoneAllIcon, "Lido", onRead)
-        SelAction(EyeOffIcon, "Não lido", onUnread)
-        if (onReadBelow != null) SelAction(ReadBelowIcon, "Anteriores", onReadBelow)
-        if (onDownload != null) SelAction(DownloadIcon, "Baixar", onDownload)
-        if (onDelete != null) SelAction(DeleteIcon, "Apagar", onDelete)
+        androidx.compose.material3.HorizontalFloatingToolbar(
+            expanded = true,
+            colors = androidx.compose.material3.FloatingToolbarDefaults.vibrantFloatingToolbarColors(),
+            floatingActionButton = {
+                androidx.compose.material3.FloatingToolbarDefaults.VibrantFloatingActionButton(onClick = onRead) {
+                    Icon(DoneAllIcon, "Marcar como lido")
+                }
+            },
+        ) {
+            SelAction(EyeOffIcon, "Marcar como não lido", onUnread)
+            if (onReadBelow != null) SelAction(ReadBelowIcon, "Marcar anteriores como lidos", onReadBelow)
+            if (onDownload != null) SelAction(DownloadIcon, "Baixar", onDownload)
+            if (onDelete != null) SelAction(DeleteIcon, "Apagar download", onDelete)
+        }
     }
 }
 
 @Composable
 private fun SelAction(icon: ImageVector, label: String, onClick: () -> Unit) {
-    Column(
-        Modifier.clip(RoundedCornerShape(16.dp)).clickable(onClick = onClick).padding(horizontal = 10.dp, vertical = 6.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
+    androidx.compose.material3.TooltipBox(
+        positionProvider = androidx.compose.material3.TooltipDefaults.rememberTooltipPositionProvider(
+            androidx.compose.material3.TooltipAnchorPosition.Above,
+        ),
+        tooltip = { PlainTooltip { Text(label) } },
+        state = androidx.compose.material3.rememberTooltipState(),
     ) {
-        Icon(icon, null)
-        Text(label, style = MaterialTheme.typography.labelMedium)
+        IconButton(onClick = onClick) { Icon(icon, label) }
     }
 }
 

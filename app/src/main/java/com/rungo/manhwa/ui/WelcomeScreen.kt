@@ -396,11 +396,14 @@ private fun GenresStep(pt: Boolean, onBack: () -> Unit, onContinue: () -> Unit) 
         IconButton(onClick = onBack, modifier = Modifier.padding(top = 4.dp)) {
             Icon(Icons.AutoMirrored.Filled.ArrowBack, "Voltar")
         }
-        Text("O que você quer ver?", style = MaterialTheme.typography.headlineMediumEmphasized)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("O que você quer ver?", style = MaterialTheme.typography.headlineMediumEmphasized, modifier = Modifier.weight(1f, fill = false))
+            BetaTag(Modifier.padding(start = 10.dp))
+        }
         Spacer(Modifier.height(8.dp))
         Text(
             "Desmarque os gêneros que não te interessam: eles não aparecem no Início, no Feed nem nas buscas. " +
-                "Dá para mudar depois em Mais → Ajustes.",
+                "Dá para mudar depois em Mais → Leitura → Gêneros.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

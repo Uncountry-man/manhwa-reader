@@ -331,8 +331,6 @@ private fun ReadingSettings() {
     if (manageCats) ManageCategoriesSheet(onDismiss = { manageCats = false })
     val hiddenGenres by settings.hiddenGenres.collectAsState()
     val pt = langs.isEmpty() || langs.any { it == "pt" || it == "es" }
-    var pickGenres by remember { mutableStateOf(false) }
-    if (pickGenres) GenresSheet(pt, onDismiss = { pickGenres = false })
     // ligar +18 instala as fontes adultas: mostra a tela "Preparando" enquanto isso
     fun setNsfw(on: Boolean) {
         haptic.performHapticFeedback(if (on) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff)
@@ -347,7 +345,7 @@ private fun ReadingSettings() {
                 })
             },
             { shape ->
-                SettingRow(shape, TuneIcon, "Gêneros", hiddenGenresSummary(hiddenGenres, pt), onClick = { pickGenres = true })
+                SettingRow(shape, TuneIcon, "Gêneros", hiddenGenresSummary(hiddenGenres, pt), onClick = { nav.push(Screen.Genres()) }, beta = true)
             },
             { shape ->
                 SettingRow(shape, LabelIcon, "Categorias da Biblioteca", "Criar, renomear, ordenar e apagar", onClick = { manageCats = true })
@@ -680,6 +678,7 @@ private fun SettingRow(
     onClick: (() -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
     below: (@Composable () -> Unit)? = null,
+    beta: Boolean = false,
 ) {
     Column(
         Modifier
@@ -697,7 +696,10 @@ private fun SettingRow(
             ) { Icon(icon, null, tint = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.size(22.dp)) }
             Spacer(Modifier.width(16.dp))
             Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.bodyLargeEmphasized)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(title, style = MaterialTheme.typography.bodyLargeEmphasized)
+                    if (beta) BetaTag(Modifier.padding(start = 8.dp))
+                }
                 Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (trailing != null) {

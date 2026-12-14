@@ -313,6 +313,7 @@ private fun NavHost(nav: Navigator, holder: SaveableStateHolder) {
                             is Screen.Settings -> SettingsSectionScreen(screen.section)
                             is Screen.Notifications -> NotificationsScreen()
                             is Screen.Stats -> StatsScreen()
+                            is Screen.Genres -> GenresScreen()
                         }
                     }
                 }
