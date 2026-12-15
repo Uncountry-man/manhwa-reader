@@ -3,609 +3,559 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Komi por dentro: tour pelo app</title>
-<meta name="description" content="Role a página e conheça cada tela do Komi, o leitor de manhwa grátis para Android.">
-<meta name="theme-color" content="#140d0c">
+<title>Komi: tour pelo app</title>
+<meta name="description" content="As telas do Komi, leitor de manhwa grátis para Android, uma por uma.">
+<meta name="theme-color" content="#1a1110">
 <link rel="canonical" href="https://uncountry-man.github.io/manhwa-reader/tour/">
-<meta property="og:title" content="Komi por dentro: tour pelo app">
-<meta property="og:description" content="Role e veja cada tela do Komi em 3D.">
+<meta property="og:title" content="Komi: tour pelo app">
+<meta property="og:description" content="As telas do Komi, leitor de manhwa grátis para Android, uma por uma.">
 <meta property="og:image" content="https://uncountry-man.github.io/manhwa-reader/og.jpg">
 <meta property="og:url" content="https://uncountry-man.github.io/manhwa-reader/tour/">
 <link rel="icon" href="../favicon.ico" sizes="48x48">
 <link rel="icon" href="../icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,wght,wdth,ROND@6..144,100..1000,25..151,0..100&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0..1,0&icon_names=arrow_downward,article,auto_stories,category,collections_bookmark,download,extension,home,local_fire_department,more_horiz,open_in_new,palette,search,subscriptions&display=block">
 <link rel="preload" as="image" href="img/home.webp" fetchpriority="high">
 <style>
+/* Papéis de cor M3 (esquema escuro a partir do coral do app) */
 :root {
-  --bg: #140d0c;
-  --bg-2: #1e1514;
-  --card: #2a201f;
-  --line: #3d302e;
-  --text: #f6e9e7;
-  --muted: #c9b2ae;
   --primary: #ffb4a8;
   --on-primary: #561e16;
-  --accent: #8c1d18;
-  --gold: #e8b04a;
-  --font: "Google Sans Flex", "Google Sans", Roboto, "Segoe UI", system-ui, sans-serif;
-  --ease: cubic-bezier(.2, .8, .2, 1);
+  --primary-container: #73342a;
+  --on-primary-container: #ffdad4;
+  --secondary: #e7bdb6;
+  --secondary-container: #5d3f3b;
+  --on-secondary-container: #ffdad4;
+  --tertiary: #dec48c;
+  --tertiary-container: #574419;
+  --on-tertiary-container: #fbdfa6;
+  --surface: #1a1110;
+  --surface-container-low: #231918;
+  --surface-container: #271d1c;
+  --surface-container-high: #322827;
+  --surface-container-highest: #3d3231;
+  --on-surface: #f1dfdc;
+  --on-surface-variant: #d8c2be;
+  --outline: #a08c89;
+  --outline-variant: #534341;
+
+  /* movimento M3 Expressive */
+  --spatial-fast: cubic-bezier(.42, 1.67, .21, .9);
+  --spatial: cubic-bezier(.38, 1.21, .22, 1);
+  --effects: cubic-bezier(.34, .8, .34, 1);
+
+  --font: "Google Sans Flex", "Google Sans", Roboto, system-ui, sans-serif;
+  --pw: min(310px, 32vh);
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
-html { background: var(--bg); color: var(--text); font-family: var(--font); -webkit-font-smoothing: antialiased; }
+html { background: var(--surface); color: var(--on-surface); font-family: var(--font); -webkit-font-smoothing: antialiased; font-variation-settings: "ROND" 100; }
 body { overflow-x: hidden; }
-a { color: inherit; }
-
-/* ---------- fundo ---------- */
-.bg {
-  position: fixed; inset: 0; z-index: 0; pointer-events: none;
-  background:
-    radial-gradient(60vmax 60vmax at var(--gx, 70%) var(--gy, 30%), rgba(255, 120, 100, .16), transparent 60%),
-    radial-gradient(50vmax 50vmax at calc(100% - var(--gx, 70%)) 90%, rgba(140, 29, 24, .28), transparent 60%),
-    var(--bg);
-  transition: background-position .3s;
-}
-.grain {
-  position: fixed; inset: -50%; z-index: 0; pointer-events: none; opacity: .05;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-}
-.floor {
-  position: fixed; left: -50%; right: -50%; bottom: -30vh; height: 80vh; z-index: 0; pointer-events: none;
-  background-image:
-    linear-gradient(rgba(255, 180, 168, .10) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 180, 168, .10) 1px, transparent 1px);
-  background-size: 70px 70px;
-  transform: perspective(600px) rotateX(70deg);
-  background-position: 0 var(--floor, 0px);
-  mask-image: linear-gradient(to top, #000 10%, transparent 80%);
-  -webkit-mask-image: linear-gradient(to top, #000 10%, transparent 80%);
+a { color: inherit; text-decoration: none; }
+.sym {
+  font-family: "Material Symbols Rounded"; font-weight: normal; font-style: normal; font-size: 24px; line-height: 1;
+  display: inline-block; white-space: nowrap; direction: ltr; -webkit-font-smoothing: antialiased;
+  font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24;
 }
 
-/* ---------- topo ---------- */
-.top {
-  position: fixed; top: 0; left: 0; right: 0; z-index: 30;
-  display: flex; align-items: center; gap: 12px;
-  padding: max(14px, env(safe-area-inset-top)) 22px 14px;
-}
-.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; font-weight: 700; font-size: 20px; }
-.brand img { width: 34px; height: 34px; }
-.top .sp { flex: 1; }
+/* ---------- botões M3E: pílula que vira quadrado arredondado ao pressionar ---------- */
 .btn {
-  display: inline-flex; align-items: center; gap: 8px; text-decoration: none; cursor: pointer;
-  background: var(--primary); color: var(--on-primary); font-weight: 600; font-size: 15px;
-  padding: 11px 20px; border-radius: 999px; border: 0;
-  transition: transform .4s cubic-bezier(.42, 1.67, .21, .9), border-radius .3s;
+  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  height: 40px; padding: 0 16px; border-radius: 20px; border: 0; cursor: pointer; overflow: hidden;
+  font: 500 14px/1 var(--font); letter-spacing: .01em; font-variation-settings: "ROND" 100;
+  transition: border-radius .35s var(--spatial-fast);
 }
-.btn:hover { transform: scale(1.05); border-radius: 16px; }
-.btn.ghost { background: rgba(255, 255, 255, .06); color: var(--text); border: 1px solid var(--line); backdrop-filter: blur(10px); }
-.btn svg { width: 18px; height: 18px; }
+.btn::after { content: ""; position: absolute; inset: 0; background: currentColor; opacity: 0; transition: opacity .2s var(--effects); }
+.btn:hover::after { opacity: .08; }
+.btn:active { border-radius: 8px; }
+.btn:active::after { opacity: .1; }
+.btn:focus-visible { outline: 3px solid var(--secondary); outline-offset: 2px; }
+.btn .sym { font-size: 20px; }
+.btn.filled { background: var(--primary); color: var(--on-primary); }
+.btn.tonal { background: var(--secondary-container); color: var(--on-secondary-container); }
+.btn.lg { height: 56px; padding: 0 24px; border-radius: 28px; font-size: 16px; gap: 10px; }
+.btn.lg .sym { font-size: 24px; }
+.btn.lg:active { border-radius: 16px; }
 
-/* barra de progresso */
-.progress { position: fixed; top: 0; left: 0; height: 3px; z-index: 40; background: var(--primary); width: 0; box-shadow: 0 0 12px var(--primary); }
-
-/* ---------- palco ---------- */
-.scroll { position: relative; z-index: 1; }
-.stage {
-  position: fixed; inset: 0; z-index: 2; pointer-events: none;
-  perspective: 1400px; perspective-origin: 50% 45%;
+/* ---------- barra superior + progresso ondulado ---------- */
+.appbar {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 30;
+  display: flex; align-items: center; gap: 8px; height: calc(64px + env(safe-area-inset-top));
+  padding: env(safe-area-inset-top) 16px 0 20px; background: var(--surface);
+  transition: background .3s var(--effects);
 }
+.appbar.raised { background: var(--surface-container); }
+.appbar .brand { display: flex; align-items: center; gap: 12px; font-size: 22px; font-weight: 500; }
+.appbar .brand img { width: 32px; height: 32px; }
+.appbar .sp { flex: 1; }
+.wave { position: fixed; z-index: 31; left: 16px; right: 16px; top: calc(62px + env(safe-area-inset-top)); height: 10px; pointer-events: none; }
+.wave svg { display: block; width: 100%; height: 100%; overflow: visible; }
+
+/* ---------- palco do celular ---------- */
+.stage { position: fixed; inset: 0; z-index: 2; pointer-events: none; perspective: 1500px; perspective-origin: 50% 46%; }
+.blob { position: absolute; left: 50%; top: 50%; width: 0; height: 0; will-change: transform; }
+.blob svg { position: absolute; overflow: visible; }
 .rig {
   position: absolute; left: 50%; top: 50%;
-  width: var(--pw); height: calc(var(--pw) * 2.2);
-  margin-left: calc(var(--pw) / -2); margin-top: calc(var(--pw) * -1.1);
+  width: var(--pw); height: calc(var(--pw) * 2.21);
+  margin-left: calc(var(--pw) / -2); margin-top: calc(var(--pw) * -1.105);
   transform-style: preserve-3d; will-change: transform;
 }
-:root { --pw: min(330px, 36vh); }
-
-/* celular: frente, verso e laterais (espessura) */
 .phone { position: absolute; inset: 0; transform-style: preserve-3d; }
-.face { position: absolute; inset: 0; border-radius: calc(var(--pw) * .14); backface-visibility: hidden; -webkit-backface-visibility: hidden; }
-.front {
-  background: #0b0909;
-  padding: calc(var(--pw) * .035);
-  transform: translateZ(calc(var(--pw) * .028));
-  box-shadow: inset 0 0 0 2px #3b3433, inset 0 0 0 4px #141010;
-}
-.back {
-  transform: rotateY(180deg) translateZ(calc(var(--pw) * .028));
-  background: linear-gradient(150deg, #5a2a26, #2a1413 55%, #1a0d0c);
-  box-shadow: inset 0 0 0 2px #6c3a35;
-  display: grid; place-items: center;
-}
-.back .cam {
-  position: absolute; top: 5%; left: 7%; width: 42%; height: 18%;
-  border-radius: calc(var(--pw) * .06); background: rgba(0, 0, 0, .35); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1);
-}
-.back .cam::before, .back .cam::after {
-  content: ""; position: absolute; width: 34%; aspect-ratio: 1; border-radius: 50%;
-  background: radial-gradient(circle at 40% 40%, #3a5a8a, #050505 55%); box-shadow: 0 0 0 3px #222, 0 0 0 4px #555;
-}
-.back .cam::before { top: 12%; left: 10%; }
-.back .cam::after { bottom: 12%; left: 10%; width: 26%; }
-.back img { width: 30%; opacity: .9; }
-.edge {
-  position: absolute; background: linear-gradient(90deg, #2a2222, #5c5150 50%, #2a2222);
-  backface-visibility: visible;
-}
-.edge.l, .edge.r { top: 7%; bottom: 7%; width: calc(var(--pw) * .056); left: 50%; margin-left: calc(var(--pw) * -.028); }
+.face { position: absolute; inset: 0; border-radius: calc(var(--pw) * .13); backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.front { background: #0d0b0b; padding: calc(var(--pw) * .032); transform: translateZ(calc(var(--pw) * .026)); box-shadow: inset 0 0 0 1.5px #3a3332; }
+.back { transform: rotateY(180deg) translateZ(calc(var(--pw) * .026)); background: #2b2423; box-shadow: inset 0 0 0 1.5px #463d3c; }
+.back .cam { position: absolute; top: 4.5%; left: 7%; width: 40%; height: 17%; border-radius: calc(var(--pw) * .07); background: #221c1b; box-shadow: inset 0 0 0 1px #4a403f; }
+.back .cam i { position: absolute; left: 12%; width: 36%; aspect-ratio: 1; border-radius: 50%; background: #0a0a0a; box-shadow: 0 0 0 3px #1a1515, 0 0 0 4px #4a403f; }
+.back .cam i:first-child { top: 10%; }
+.back .cam i:last-child { bottom: 10%; width: 28%; left: 16%; }
+.back .logo { position: absolute; left: 50%; top: 54%; width: 22%; transform: translate(-50%, -50%); opacity: .55; }
+.edge { position: absolute; background: #2f2827; backface-visibility: visible; }
+.edge.l, .edge.r { top: 6%; bottom: 6%; width: calc(var(--pw) * .052); left: 50%; margin-left: calc(var(--pw) * -.026); }
 .edge.l { transform: translateX(calc(var(--pw) * -.5 + 1px)) rotateY(-90deg); }
-.edge.r { transform: translateX(calc(var(--pw) * .5 - 1px)) rotateY(90deg); }
-.edge.t, .edge.b { left: 7%; right: 7%; height: calc(var(--pw) * .056); top: 50%; margin-top: calc(var(--pw) * -.028);
-  background: linear-gradient(#2a2222, #5c5150 50%, #2a2222); }
-.edge.t { transform: translateY(calc(var(--pw) * -1.1 + 1px)) rotateX(90deg); }
-.edge.b { transform: translateY(calc(var(--pw) * 1.1 - 1px)) rotateX(-90deg); }
-
-.screen {
-  position: relative; width: 100%; height: 100%; overflow: hidden;
-  border-radius: calc(var(--pw) * .11); background: #000;
-  isolation: isolate;
-}
-.shot {
-  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block;
-  opacity: 0; will-change: transform, opacity, filter;
-}
-.shot.on { opacity: 1; }
-.punch {
-  position: absolute; top: 1.6%; left: 50%; width: 3.4%; aspect-ratio: 1; margin-left: -1.7%;
-  border-radius: 50%; background: #000; z-index: 5; box-shadow: 0 0 0 1px #1a1a1a;
-}
-.glare {
-  position: absolute; inset: 0; z-index: 6; pointer-events: none; border-radius: inherit;
-  background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, .13) 45%, transparent 60%);
-  background-size: 300% 100%; background-position: var(--glare, 50%) 0;
-}
-.btns { position: absolute; right: calc(var(--pw) * -.012); top: 22%; width: 4px; height: 20%; }
-.shadow {
-  position: absolute; left: 50%; top: 50%; width: calc(var(--pw) * 1.6); height: calc(var(--pw) * .5);
-  margin-left: calc(var(--pw) * -.8); margin-top: calc(var(--pw) * 1.05);
-  background: radial-gradient(closest-side, rgba(0, 0, 0, .75), transparent);
-  filter: blur(10px); will-change: transform, opacity;
-}
-
-/* rótulo flutuante que acompanha o celular */
-.chip3d {
-  position: absolute; z-index: 3; left: 50%; top: 50%; pointer-events: none;
-  padding: 8px 14px; border-radius: 999px; font-size: 13px; font-weight: 600; white-space: nowrap;
-  background: rgba(30, 21, 20, .8); border: 1px solid var(--line); backdrop-filter: blur(8px); color: var(--primary);
-  transform-style: preserve-3d; will-change: transform, opacity;
-}
+.edge.r { transform: translateX(calc(var(--pw) * .5 - 1px)) rotateY(90deg); background: #3a3231; }
+.edge.t, .edge.b { left: 6%; right: 6%; height: calc(var(--pw) * .052); top: 50%; margin-top: calc(var(--pw) * -.026); }
+.edge.t { transform: translateY(calc(var(--pw) * -1.105 + 1px)) rotateX(90deg); background: #3a3231; }
+.edge.b { transform: translateY(calc(var(--pw) * 1.105 - 1px)) rotateX(-90deg); }
+.screen { position: relative; width: 100%; height: 100%; overflow: hidden; border-radius: calc(var(--pw) * .1); background: #000; isolation: isolate; }
+.shot { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; opacity: 0; will-change: transform, opacity; }
+.punch { position: absolute; top: 1.5%; left: 50%; width: 3.2%; aspect-ratio: 1; margin-left: -1.6%; border-radius: 50%; background: #000; z-index: 5; }
 
 /* ---------- textos ---------- */
-.copy {
-  position: fixed; z-index: 3; top: 50%; width: min(440px, 40vw);
-  opacity: 0; pointer-events: none; will-change: transform, opacity;
+.copy { position: fixed; z-index: 3; top: 50%; width: min(420px, 34vw); opacity: 0; visibility: hidden; will-change: transform, opacity; }
+.copy.left { left: max(6vw, calc(50vw - 600px)); }
+.copy.right { right: max(6vw, calc(50vw - 600px)); }
+.label {
+  display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px 0 8px; border-radius: 8px;
+  background: var(--surface-container-high); color: var(--on-surface-variant);
+  font-size: 14px; font-weight: 500; letter-spacing: .01em;
 }
-.copy.left { left: 7vw; }
-.copy.right { right: 7vw; }
-.copy.on { pointer-events: auto; }
-.kicker { display: inline-flex; align-items: center; gap: 8px; color: var(--primary); font-weight: 600; font-size: 14px; letter-spacing: .08em; text-transform: uppercase; }
-.kicker .n { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 9px; background: var(--accent); color: #ffdad4; font-size: 13px; letter-spacing: 0; }
-.copy h2 { font-size: clamp(30px, 4.2vw, 54px); line-height: 1.04; margin: 14px 0 14px; letter-spacing: -.02em; font-weight: 700; }
-.copy h2 em { font-style: normal; color: var(--primary); }
-.copy p { color: var(--muted); font-size: clamp(15px, 1.25vw, 18px); line-height: 1.55; }
-.copy ul { list-style: none; margin-top: 18px; display: grid; gap: 10px; }
-.copy li { display: flex; gap: 10px; align-items: flex-start; color: var(--text); font-size: 15px; line-height: 1.45; }
-.copy li::before { content: ""; flex: none; width: 8px; height: 8px; margin-top: 7px; border-radius: 3px; background: var(--primary); transform: rotate(45deg); }
+.label .sym { font-size: 18px; color: var(--primary); }
+.copy h2 { margin: 20px 0 16px; font-size: clamp(32px, 3.6vw, 52px); line-height: 1.08; letter-spacing: -.01em; font-weight: 560; font-variation-settings: "ROND" 100, "opsz" 48; }
+.copy p { color: var(--on-surface-variant); font-size: 18px; line-height: 1.55; font-variation-settings: "ROND" 100, "opsz" 18; }
 
 /* hero */
-.hero {
-  position: fixed; z-index: 3; left: 0; right: 0; top: 13vh; text-align: center; padding: 0 20px;
-  will-change: transform, opacity;
-}
-.hero .tag { display: inline-flex; gap: 8px; align-items: center; padding: 7px 14px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255, 255, 255, .04); color: var(--muted); font-size: 14px; }
-.hero .tag b { color: var(--primary); }
-.hero h1 { font-size: clamp(44px, 8.5vw, 120px); line-height: .95; letter-spacing: -.04em; margin: 18px 0 14px; font-weight: 800; }
-.hero h1 span { display: inline-block; background: linear-gradient(100deg, #fff 10%, var(--primary) 50%, #ff6f5c 90%); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.hero p { color: var(--muted); font-size: clamp(16px, 1.6vw, 20px); max-width: 560px; margin: 0 auto; line-height: 1.5; }
-.scrollhint {
-  position: fixed; z-index: 3; left: 50%; bottom: 4vh; transform: translateX(-50%);
-  display: flex; flex-direction: column; align-items: center; gap: 8px; color: var(--muted); font-size: 13px;
-}
-.mouse { width: 24px; height: 38px; border: 2px solid var(--muted); border-radius: 14px; position: relative; }
-.mouse::after { content: ""; position: absolute; left: 50%; top: 7px; width: 4px; height: 8px; margin-left: -2px; border-radius: 2px; background: var(--primary); animation: wheel 1.6s var(--ease) infinite; }
-@keyframes wheel { 0% { transform: translateY(0); opacity: 1; } 80% { transform: translateY(12px); opacity: 0; } 100% { opacity: 0; } }
+.hero { position: fixed; z-index: 3; left: 0; right: 0; top: calc(96px + 3vh); text-align: center; padding: 0 20px; will-change: transform, opacity; }
+.hero .label { margin-bottom: 18px; }
+.hero h1 { font-size: clamp(72px, 12vw, 168px); line-height: .9; letter-spacing: -.035em; color: var(--primary); font-weight: 800; font-variation-settings: "ROND" 100, "wdth" 112, "opsz" 144; }
+.hero p { max-width: 520px; margin: 20px auto 28px; font-size: 18px; line-height: 1.5; color: var(--on-surface-variant); }
+.hero .row { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
 
-/* final: carrossel 3D */
-.finale { position: fixed; inset: 0; z-index: 2; pointer-events: none; perspective: 1600px; opacity: 0; }
-.ring {
-  position: absolute; left: 50%; top: 46%; width: 0; height: 0; transform-style: preserve-3d; will-change: transform;
+/* ---------- barra de ferramentas flutuante (índice das telas) ---------- */
+.toolbar {
+  position: fixed; z-index: 20; left: 50%; bottom: 24px; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 4px; padding: 8px; border-radius: 32px;
+  background: var(--surface-container-high);
+  box-shadow: 0 2px 6px 2px rgba(0, 0, 0, .15), 0 1px 2px rgba(0, 0, 0, .3);
+  transition: transform .5s var(--spatial), opacity .3s var(--effects);
 }
-.ring .mini {
-  position: absolute; width: var(--mw); height: calc(var(--mw) * 2.21); left: calc(var(--mw) / -2); top: calc(var(--mw) * -1.105);
-  border-radius: calc(var(--mw) * .13); padding: calc(var(--mw) * .03); background: #0b0909;
-  box-shadow: inset 0 0 0 2px #3b3433, 0 30px 60px rgba(0, 0, 0, .5);
+.toolbar.hide { transform: translateX(-50%) translateY(120px); opacity: 0; }
+.toolbar button {
+  position: relative; display: flex; align-items: center; gap: 0; height: 48px; min-width: 48px; padding: 0 12px;
+  border: 0; border-radius: 24px; cursor: pointer; background: transparent; color: var(--on-surface-variant);
+  font: 500 14px var(--font); overflow: hidden;
+  transition: border-radius .35s var(--spatial-fast), background .2s var(--effects), color .2s var(--effects), gap .35s var(--spatial-fast), padding .35s var(--spatial-fast);
 }
-.ring .mini img { width: 100%; height: 100%; object-fit: cover; border-radius: calc(var(--mw) * .1); display: block; }
-:root { --mw: min(150px, 17vh); }
-.cta {
-  position: fixed; z-index: 4; left: 0; right: 0; bottom: 7vh; text-align: center; padding: 0 20px;
-  opacity: 0; pointer-events: none; will-change: transform, opacity;
-}
-.cta.on { pointer-events: auto; }
-.cta h2 { font-size: clamp(32px, 5vw, 64px); letter-spacing: -.03em; line-height: 1; margin-bottom: 12px; }
-.cta p { color: var(--muted); margin-bottom: 22px; }
-.cta .row { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
-.cta .btn { padding: 15px 26px; font-size: 17px; }
+.toolbar button::after { content: ""; position: absolute; inset: 0; background: currentColor; opacity: 0; transition: opacity .2s; }
+.toolbar button:hover::after { opacity: .08; }
+.toolbar button:focus-visible { outline: 3px solid var(--secondary); outline-offset: 2px; }
+.toolbar button span.t { max-width: 0; opacity: 0; white-space: nowrap; transition: max-width .45s var(--spatial), opacity .2s var(--effects); }
+.toolbar button.on { background: var(--primary); color: var(--on-primary); border-radius: 16px; gap: 8px; padding: 0 16px 0 14px; }
+.toolbar button.on .sym { font-variation-settings: "FILL" 1, "wght" 500, "GRAD" 0, "opsz" 24; }
+.toolbar button.on span.t { max-width: 120px; opacity: 1; }
 
-/* índice lateral */
-.dots { position: fixed; z-index: 20; right: 18px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 10px; }
-.dots button {
-  position: relative; width: 10px; height: 10px; border-radius: 50%; border: 0; cursor: pointer; padding: 0;
-  background: rgba(255, 255, 255, .22); transition: transform .3s, background .3s, border-radius .3s, height .3s;
+/* ---------- final: carrossel M3 + download ---------- */
+.finale { position: fixed; inset: 0; z-index: 2; opacity: 0; visibility: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 32px; padding: 96px 20px 32px; }
+.carousel { position: relative; width: min(1120px, 100%); height: min(54vh, 560px); overflow: hidden; }
+.carousel .item { position: absolute; top: 0; left: 0; height: 100%; border-radius: 28px; overflow: hidden; background: var(--surface-container); will-change: transform, width; }
+.carousel .item img { position: absolute; left: 50%; top: 0; height: 100%; transform: translateX(-50%); display: block; }
+.carousel .item .cap {
+  position: absolute; left: 12px; bottom: 12px; height: 32px; padding: 0 12px; border-radius: 16px; display: flex; align-items: center;
+  background: var(--surface-container-highest); color: var(--on-surface); font-size: 14px; font-weight: 500; white-space: nowrap;
+  transition: opacity .2s var(--effects);
 }
-.dots button.on { background: var(--primary); height: 26px; border-radius: 6px; }
-.dots button span {
-  position: absolute; right: 20px; top: 50%; transform: translateY(-50%) translateX(6px); opacity: 0; pointer-events: none;
-  white-space: nowrap; font-size: 12px; color: var(--text); background: var(--card); padding: 4px 10px; border-radius: 8px; transition: .25s;
-}
-.dots button:hover span, .dots button:focus-visible span { opacity: 1; transform: translateY(-50%); }
+.end { text-align: center; }
+.end h2 { font-size: clamp(32px, 4vw, 48px); font-weight: 560; letter-spacing: -.01em; line-height: 1.1; font-variation-settings: "ROND" 100, "opsz" 48; }
+.end p { color: var(--on-surface-variant); font-size: 16px; margin: 10px 0 22px; }
+.end .row { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
 
-/* trechos de rolagem (dão a altura da página) */
-.seg { height: 150vh; }
-.seg.hero-seg { height: 110vh; }
-.seg.end { height: 220vh; }
-
-/* ---------- celular (tela estreita) ---------- */
-@media (max-width: 820px) {
-  :root { --pw: min(210px, 25vh); --mw: min(110px, 14vh); }
-  .copy, .copy.left, .copy.right {
-    left: 16px; right: 16px; width: auto; top: auto; bottom: max(18px, env(safe-area-inset-bottom));
-    background: rgba(30, 21, 20, .82); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
-    border: 1px solid var(--line); border-radius: 24px; padding: 18px 20px;
-  }
-  .copy h2 { font-size: 26px; margin: 8px 0; }
-  .copy p { font-size: 14.5px; }
-  .copy ul { display: none; }
-  .stage { perspective-origin: 50% 30%; }
-  .dots { right: 8px; }
-  .dots button span { display: none; }
-  .hero { top: 11vh; }
-  .top .ghost { display: none; }
-  .chip3d { display: none; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .mouse::after { animation: none; }
-}
+.seg { height: 140vh; }
+.seg.first { height: 100vh; }
+.seg.last { height: 260vh; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-noscript .ns { position: relative; z-index: 50; padding: 40px 20px; text-align: center; }
+
+/* ---------- telas estreitas: o texto vira folha inferior ---------- */
+@media (max-width: 860px) {
+  :root { --pw: min(230px, 27vh); }
+  .appbar .tonal { display: none; }
+  .copy, .copy.left, .copy.right {
+    left: 0; right: 0; width: auto; top: auto; bottom: 0;
+    background: var(--surface-container-low); border-radius: 28px 28px 0 0;
+    padding: 12px 24px max(24px, env(safe-area-inset-bottom));
+  }
+  .copy::before { content: ""; display: block; width: 32px; height: 4px; border-radius: 2px; background: var(--outline-variant); margin: 4px auto 16px; }
+  .copy h2 { font-size: 26px; margin: 14px 0 8px; }
+  .copy p { font-size: 15px; }
+  .toolbar { display: none; }
+  .stage { perspective-origin: 50% 32%; }
+  .hero { top: 84px; }
+  .hero p { font-size: 16px; }
+  .carousel { height: 50vh; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn, .toolbar, .toolbar button, .toolbar button span.t { transition: none; }
+}
+noscript div { position: relative; z-index: 50; padding: 120px 20px; text-align: center; }
 </style>
 </head>
 <body>
-<div class="bg" id="bg"></div>
-<div class="floor" id="floor"></div>
-<div class="grain"></div>
-<div class="progress" id="progress"></div>
 
-<header class="top">
+<header class="appbar" id="appbar">
   <a class="brand" href="../"><img src="../icon.svg" alt="">Komi</a>
   <div class="sp"></div>
-  <a class="btn ghost" href="../">Site</a>
-  <a class="btn" href="https://github.com/Uncountry-man/manhwa-reader/releases/latest/download/ManhwaReader.apk">
-    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 20h14v-2H5v2zm7-18-1.4 1.4L15.2 8H13v8h-2V8H8.8l4.6-4.6L12 2zm7 9h-4v2h4v-2zm-10 0H5v2h4v-2z" transform="rotate(180 12 12)"/></svg>
-    Baixar APK
-  </a>
+  <a class="btn tonal" href="../">Site</a>
+  <a class="btn filled" href="https://github.com/Uncountry-man/manhwa-reader/releases/latest/download/ManhwaReader.apk"><span class="sym" aria-hidden="true">download</span>Baixar APK</a>
 </header>
+<div class="wave" aria-hidden="true"><svg id="wave"><path id="wTrack" fill="none" stroke="#5d3f3b" stroke-width="4" stroke-linecap="round"/><path id="wActive" fill="none" stroke="#ffb4a8" stroke-width="4" stroke-linecap="round"/><circle id="wStop" r="2" fill="#ffb4a8"/></svg></div>
 
-<!-- palco 3D fixo -->
 <div class="stage" aria-hidden="true">
-  <div class="shadow" id="shadow"></div>
+  <div class="blob" id="blob"><svg><path id="blobPath"/></svg></div>
   <div class="rig" id="rig">
-    <div class="phone" id="phone">
-      <div class="face front">
-        <div class="screen" id="screen">
-          <div class="punch"></div>
-          <div class="glare" id="glare"></div>
-        </div>
-      </div>
-      <div class="face back"><div class="cam"></div><img src="../icon.svg" alt=""></div>
+    <div class="phone">
+      <div class="face front"><div class="screen" id="screen"><div class="punch"></div></div></div>
+      <div class="face back"><div class="cam"><i></i><i></i></div><img class="logo" src="../icon.svg" alt=""></div>
       <div class="edge l"></div><div class="edge r"></div><div class="edge t"></div><div class="edge b"></div>
     </div>
   </div>
-  <div class="chip3d" id="chip"></div>
 </div>
 
-<div class="finale" id="finale" aria-hidden="true"><div class="ring" id="ring"></div></div>
-
 <section class="hero" id="hero">
-  <span class="tag"><b>Tour</b> · role para ver o app por dentro</span>
-  <h1><span>Komi</span><br>por dentro</h1>
-  <p>Cada tela do leitor de manhwa grátis para Android, do jeito que ela aparece no celular.</p>
-</section>
-<div class="scrollhint" id="hint"><div class="mouse"></div>role</div>
-
-<div id="copies"></div>
-
-<section class="cta" id="cta">
-  <h2>Pronto para ler?</h2>
-  <p>Grátis, sem anúncio, com centenas de fontes em português.</p>
+  <span class="label"><span class="sym" aria-hidden="true">auto_stories</span>Tour pelo app</span>
+  <h1 id="title">Komi</h1>
+  <p>Leitor de manhwa grátis para Android. Role a página para ver as telas, capturadas num celular.</p>
   <div class="row">
-    <a class="btn" href="https://github.com/Uncountry-man/manhwa-reader/releases/latest/download/ManhwaReader.apk">Baixar o Komi (APK)</a>
-    <a class="btn ghost" href="../">Voltar ao site</a>
+    <a class="btn filled lg" href="https://github.com/Uncountry-man/manhwa-reader/releases/latest/download/ManhwaReader.apk"><span class="sym" aria-hidden="true">download</span>Baixar APK</a>
+    <button class="btn tonal lg" id="start" type="button"><span class="sym" aria-hidden="true">arrow_downward</span>Ver as telas</button>
   </div>
 </section>
 
-<nav class="dots" id="dots" aria-label="Telas"></nav>
+<div id="copies"></div>
 
-<main class="scroll" id="scroll">
-  <div class="seg hero-seg"></div>
-</main>
+<div class="finale" id="finale">
+  <div class="carousel" id="carousel" role="group" aria-label="Telas do Komi"></div>
+  <div class="end">
+    <h2>Baixe o Komi</h2>
+    <p>Grátis, para Android 8 ou superior.</p>
+    <div class="row">
+      <a class="btn filled lg" href="https://github.com/Uncountry-man/manhwa-reader/releases/latest/download/ManhwaReader.apk"><span class="sym" aria-hidden="true">download</span>Baixar APK</a>
+      <a class="btn tonal lg" href="https://github.com/Uncountry-man/manhwa-reader/releases/latest"><span class="sym" aria-hidden="true">open_in_new</span>Notas da versão</a>
+    </div>
+  </div>
+</div>
 
-<noscript><div class="ns">Esta página precisa de JavaScript para as animações. <a href="../">Ir para o site do Komi</a>.</div></noscript>
+<nav class="toolbar hide" id="toolbar" aria-label="Telas"></nav>
+
+<main id="scroll"><div class="seg first"></div></main>
+
+<noscript><div>Esta página precisa de JavaScript. <a href="../">Ir para o site do Komi</a>.</div></noscript>
 
 <script>
 (() => {
-  // telas na ordem do tour; fx = transição 3D para chegar nesta tela
+  // shape: forma M3 atrás do celular; role: cor do container; fx: como a tela chega
   const SCREENS = [
-    { img: "home", label: "Início", fx: "rise",
-      kicker: "Início", title: "Tudo o que importa, <em>logo de cara</em>",
-      text: "Continue de onde parou e descubra obras novas numa grade de capas que carrega sem fim.",
-      list: ["“Continuar lendo” no topo", "Contagem de capítulos em cada capa", "Grade com 2, 3 ou 4 colunas"] },
-    { img: "feed", video: "img/feed.mp4", label: "Feed", fx: "spinY",
-      kicker: "Feed", title: "Um <em>gostinho</em> de cada obra",
-      text: "Deslize para cima e para o lado como num app de vídeos: as primeiras páginas do capítulo 1, já carregadas.",
-      list: ["Leia direto ou abra os detalhes", "Favorite sem sair do Feed", "Pré-carrega as próximas obras"] },
-    { img: "search", label: "Busca", fx: "flipX",
-      kicker: "Busca", title: "Ache pelo nome ou <em>pelo gênero</em>",
-      text: "Busca global em todas as fontes instaladas e categorias com capa para explorar sem saber o título.",
-      list: ["Ação, Romance, Isekai, Artes marciais…", "Esconda gêneros que não curte"] },
-    { img: "genre", label: "Gênero", fx: "slide",
-      kicker: "Gêneros", title: "Um feed só de <em>Drama</em>. Ou de Ação.",
-      text: "Cada gênero junta resultados de várias fontes, sem repetidos, com rolagem infinita." },
-    { img: "detail", label: "Detalhe", fx: "spinY",
-      kicker: "Detalhe da obra", title: "Capa grande, <em>sinopse</em> e capítulos",
-      text: "Favorite, mude de fonte, baixe capítulos para ler offline e comece a ler com um toque.",
-      list: ["Migrar para outra fonte", "Baixar um ou vários capítulos", "Ordem: recentes ou antigos"] },
-    { img: "reader_ui", label: "Leitor", fx: "zoom",
-      kicker: "Leitor", title: "Feito para <em>webtoon</em>",
-      text: "Rolagem vertical contínua, barra de páginas na lateral e puxar para o próximo capítulo.",
-      list: ["Modo paginado ou contínuo", "Corte de margens e rotação", "Funciona sem internet com downloads"] },
-    { img: "library", label: "Biblioteca", fx: "flipX",
-      kicker: "Biblioteca", title: "Seus favoritos, <em>organizados</em>",
-      text: "Separe em categorias como Lendo agora, Lançando e Lista de leitura. O histórico fica ao lado.",
-      list: ["Categorias com filtro em chips", "Seleção múltipla para mover ou remover"] },
-    { img: "stats", label: "Estatísticas", fx: "spinY",
-      kicker: "Estatísticas", title: "Sequência, tempo e <em>conquistas</em>",
-      text: "Dias seguidos lendo, capítulos lidos, tempo de leitura e 25 conquistas para desbloquear." },
-    { img: "appearance", label: "Aparência", fx: "slide",
-      kicker: "Aparência", title: "Do seu <em>jeito</em>",
-      text: "Tema claro ou escuro, preto puro AMOLED, paletas de cor e até o ícone do app na tela inicial.",
-      list: ["Coral, Âmbar, Rosa, Laranja, Cinza…", "Ícones Clássico, Dourado e Noite"] },
-    { img: "sources", label: "Fontes", fx: "flipX",
-      kicker: "Fontes", title: "<em>Centenas</em> de fontes",
-      text: "As extensões se instalam sozinhas conforme seus idiomas e se atualizam ao abrir o app." },
-    { img: "more", label: "Mais", fx: "spinY",
-      kicker: "Mais", title: "Backup, downloads e <em>tudo o resto</em>",
-      text: "Salve e restaure sua Biblioteca, controle o armazenamento e receba avisos de capítulos novos." },
+    { img: "home", icon: "home", label: "Início", shape: "cookie9", role: "primary", fx: "rise",
+      title: "Continue de onde parou",
+      text: "Os capítulos que você começou ficam no topo. Abaixo, obras populares das suas fontes, com mais capas carregando conforme você rola." },
+    { img: "feed", video: "img/feed.mp4", icon: "subscriptions", label: "Feed", shape: "clover4", role: "tertiary", fx: "spinY",
+      title: "Prévia em tela cheia",
+      text: "Deslize para cima para trocar de obra e para o lado para ver as primeiras páginas do capítulo 1. Toque em Ler para seguir dali." },
+    { img: "search", icon: "search", label: "Busca", shape: "sunny8", role: "secondary", fx: "flipX",
+      title: "Busca por nome ou gênero",
+      text: "O campo pesquisa em todas as fontes instaladas ao mesmo tempo. As categorias abrem uma lista só daquele gênero." },
+    { img: "genre", icon: "category", label: "Gênero", shape: "flower6", role: "primary", fx: "slide",
+      title: "Uma lista por gênero",
+      text: "Resultados de várias fontes juntos, sem títulos repetidos. Os gêneros que você não quer ver podem ser escondidos nos ajustes." },
+    { img: "detail", icon: "article", label: "Obra", shape: "burst12", role: "tertiary", fx: "spinY",
+      title: "Página da obra",
+      text: "Sinopse, gêneros, status e capítulos. Daqui dá para favoritar, baixar capítulos e trocar de fonte se uma parar de funcionar." },
+    { img: "reader_ui", icon: "auto_stories", label: "Leitor", shape: "circle", role: "secondary", fx: "fade",
+      title: "Leitor vertical",
+      text: "Rolagem contínua para webtoon ou uma página por vez. A barra lateral mostra onde você está, e puxar no fim abre o próximo capítulo." },
+    { img: "library", icon: "collections_bookmark", label: "Biblioteca", shape: "cookie9", role: "primary", fx: "flipX",
+      title: "Biblioteca com categorias",
+      text: "Os favoritos ficam em categorias que você cria, como Lendo agora ou Lista de leitura. O histórico fica na aba ao lado." },
+    { img: "stats", icon: "local_fire_department", label: "Estatísticas", shape: "sunny8", role: "tertiary", fx: "spinY",
+      title: "Estatísticas",
+      text: "Dias seguidos de leitura, capítulos lidos, tempo no leitor e conquistas que vão sendo liberadas." },
+    { img: "appearance", icon: "palette", label: "Aparência", shape: "clover4", role: "secondary", fx: "slide",
+      title: "Aparência",
+      text: "Tema claro, escuro ou do sistema, preto puro para telas AMOLED, várias paletas de cor e três ícones para o app." },
+    { img: "sources", icon: "extension", label: "Fontes", shape: "flower6", role: "primary", fx: "flipX",
+      title: "Fontes",
+      text: "As extensões dos idiomas que você escolheu são instaladas e atualizadas pelo próprio app. Dá para filtrar pelo nome." },
+    { img: "more", icon: "more_horiz", label: "Mais", shape: "burst12", role: "tertiary", fx: "spinY",
+      title: "Ajustes e backup",
+      text: "Leitura, armazenamento, notificações e backup da Biblioteca para restaurar em outro aparelho." },
   ];
   const N = SCREENS.length;
-  const RING = ["home", "feed2", "search", "detail", "reader", "library", "stats", "appearance", "genre", "sources", "more", "feed"];
+  const CAROUSEL = ["home", "feed2", "search", "genre", "detail", "reader", "library", "stats", "appearance", "sources", "more"];
+  const CAP = ["Início", "Feed", "Busca", "Gênero", "Obra", "Leitor", "Biblioteca", "Estatísticas", "Aparência", "Fontes", "Mais"];
 
   const $ = (id) => document.getElementById(id);
-  const rig = $("rig"), screen = $("screen"), glare = $("glare"), shadow = $("shadow"), chip = $("chip");
-  const scrollEl = $("scroll"), copiesEl = $("copies"), dotsEl = $("dots");
-  const hero = $("hero"), hint = $("hint"), finale = $("finale"), ring = $("ring"), cta = $("cta");
+  const rig = $("rig"), screen = $("screen"), blob = $("blob"), blobPath = $("blobPath");
+  const scrollEl = $("scroll"), hero = $("hero"), title = $("title"), finale = $("finale"), carousel = $("carousel");
+  const toolbar = $("toolbar"), appbar = $("appbar"), waveBox = document.querySelector(".wave");
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const css = getComputedStyle(document.documentElement);
+  const hex = (v) => { v = css.getPropertyValue(v).trim().slice(1); return [0, 2, 4].map((i) => parseInt(v.slice(i, i + 2), 16)); };
+  const ROLE = { primary: hex("--primary-container"), secondary: hex("--secondary-container"), tertiary: hex("--tertiary-container") };
 
-  // monta telas, textos, trechos de rolagem e índice
+  // ---------- formas M3 (raio polar amostrado, para uma virar a outra) ----------
+  const SAMPLES = 180;
+  const SHAPES = {
+    circle:  { n: 1, a: 0, k: 1 },
+    cookie9: { n: 9, a: .085, k: 1 },
+    sunny8:  { n: 8, a: .06, k: 1 },
+    clover4: { n: 4, a: .3, k: 2.2 },
+    flower6: { n: 6, a: .17, k: 1.8 },
+    burst12: { n: 12, a: .1, k: 1.4 },
+  };
+  const radii = {};
+  for (const [name, s] of Object.entries(SHAPES)) {
+    const r = new Float32Array(SAMPLES);
+    for (let j = 0; j < SAMPLES; j++) r[j] = 1 - s.a * Math.pow((1 - Math.cos(s.n * j / SAMPLES * Math.PI * 2)) / 2, s.k);
+    radii[name] = r;
+  }
+  function blobD(a, b, p, R, rot) {
+    const ra = radii[a], rb = radii[b];
+    let d = "";
+    for (let j = 0; j < SAMPLES; j++) {
+      const t = j / SAMPLES * Math.PI * 2 + rot, r = R * (ra[j] + (rb[j] - ra[j]) * p);
+      d += (j ? "L" : "M") + (Math.cos(t) * r).toFixed(1) + "," + (Math.sin(t) * r).toFixed(1);
+    }
+    return d + "Z";
+  }
+
+  // ---------- montagem ----------
   const shots = SCREENS.map((s, i) => {
     let el;
     if (s.video) {
       el = document.createElement("video");
-      Object.assign(el, { src: s.video, poster: "img/" + s.img + ".webp", muted: true, loop: true, playsInline: true, preload: "metadata" });
+      el.src = s.video; el.poster = "img/" + s.img + ".webp"; el.muted = true; el.loop = true; el.playsInline = true; el.preload = "metadata";
       el.setAttribute("muted", ""); el.setAttribute("playsinline", "");
     } else {
-      el = new Image();
-      el.src = "img/" + s.img + ".webp"; el.alt = ""; el.decoding = "async";
+      el = new Image(); el.src = "img/" + s.img + ".webp"; el.alt = ""; el.decoding = "async";
       if (i > 1) el.loading = "lazy";
     }
-    el.className = "shot";
-    screen.insertBefore(el, glare);
+    el.className = "shot"; screen.appendChild(el);
     return el;
   });
   const copies = SCREENS.map((s, i) => {
     const d = document.createElement("article");
     d.className = "copy " + (i % 2 ? "left" : "right");
-    d.innerHTML = `<div class="kicker"><span class="n">${String(i + 1).padStart(2, "0")}</span>${s.kicker}</div>
-      <h2>${s.title}</h2><p>${s.text}</p>` + (s.list ? `<ul>${s.list.map((x) => `<li>${x}</li>`).join("")}</ul>` : "");
-    copiesEl.appendChild(d);
+    d.innerHTML = `<span class="label"><span class="sym" aria-hidden="true">${s.icon}</span>${s.label}</span><h2>${s.title}</h2><p>${s.text}</p>`;
+    $("copies").appendChild(d);
     const seg = document.createElement("section");
-    seg.className = "seg"; seg.setAttribute("aria-label", s.kicker);
-    seg.innerHTML = `<h2 class="sr">${s.kicker}</h2>`;
+    seg.className = "seg"; seg.setAttribute("aria-hidden", "true");
     scrollEl.appendChild(seg);
     const b = document.createElement("button");
-    b.setAttribute("aria-label", s.label); b.innerHTML = `<span>${s.label}</span>`;
+    b.type = "button"; b.setAttribute("aria-label", s.label);
+    b.innerHTML = `<span class="sym" aria-hidden="true">${s.icon}</span><span class="t">${s.label}</span>`;
     b.onclick = () => goTo(i);
-    dotsEl.appendChild(b);
+    toolbar.appendChild(b);
     return d;
   });
-  const endSeg = document.createElement("div"); endSeg.className = "seg end"; scrollEl.appendChild(endSeg);
-  const dots = [...dotsEl.children];
-  RING.forEach((n) => {
-    const m = document.createElement("div"); m.className = "mini";
-    m.innerHTML = `<img src="img/${n}.webp" alt="" loading="lazy" decoding="async">`;
-    ring.appendChild(m);
+  const endSeg = document.createElement("section"); endSeg.className = "seg last"; scrollEl.appendChild(endSeg);
+  const tools = [...toolbar.children];
+  const items = CAROUSEL.map((n, i) => {
+    const it = document.createElement("div"); it.className = "item";
+    it.innerHTML = `<img src="img/${n}.webp" alt="Tela ${CAP[i]}" loading="lazy" decoding="async"><span class="cap">${CAP[i]}</span>`;
+    carousel.appendChild(it); return it;
   });
-  const minis = [...ring.children];
+  const caps = items.map((it) => it.querySelector(".cap"));
 
   // ---------- utilidades ----------
   const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
   const lerp = (a, b, t) => a + (b - a) * t;
-  const ease = (t) => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-  const outBack = (t) => { const c = 1.5; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
   const band = (v, a, b) => clamp((v - a) / (b - a));
+  const ease = (t) => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  const mix = (c1, c2, t) => `rgb(${c1.map((v, i) => Math.round(lerp(v, c2[i], t))).join(",")})`;
 
-  let segs = [], vh = innerHeight, vw = innerWidth, narrow = vw <= 820;
+  let segs = [], vh = innerHeight, vw = innerWidth, narrow = vw <= 860;
   function measure() {
-    vh = innerHeight; vw = innerWidth; narrow = vw <= 820;
+    vh = innerHeight; vw = innerWidth; narrow = vw <= 860;
     segs = [...scrollEl.children].map((el) => ({ top: el.offsetTop, h: el.offsetHeight }));
-    const pw = rig.offsetWidth, mw = minis[0].offsetWidth;
-    const R = Math.max(mw * 2.2, Math.min(vw * .42, mw * 3.4));
-    minis.forEach((m, i) => { m.style.transform = `rotateY(${i * 360 / minis.length}deg) translateZ(${R}px)`; });
-    ring.dataset.r = R;
+    $("wave").setAttribute("viewBox", `0 0 ${waveBox.clientWidth} 10`);
   }
   function goTo(i) {
     const s = segs[i + 1]; if (!s) return;
-    scrollTo({ top: s.top + s.h * .3, behavior: reduce ? "auto" : "smooth" });
+    scrollTo({ top: s.top + s.h * .3 - vh * .5, behavior: reduce ? "auto" : "smooth" });
+  }
+  $("start").onclick = () => goTo(0);
+
+  function pose(i) {
+    if (narrow) return { x: 0, y: -vh * .14, ry: i % 2 ? 12 : -12, rx: 6, rz: 0 };
+    const off = Math.min(vw * .19, 300);
+    return { x: i % 2 ? off : -off, y: -28, ry: i % 2 ? -20 : 20, rx: 5, rz: i % 2 ? 1.5 : -1.5 };
   }
 
-  // pose do celular em cada tela (lado alterna com o texto)
-  function pose(i) {
-    if (narrow) return { x: 0, y: -vh * .1, ry: i % 2 ? 14 : -14, rx: 8, rz: 0, s: 1 };
-    const side = i % 2 ? 1 : -1; // texto à direita -> celular à esquerda
-    return { x: side * -vw * .0 + (i % 2 ? vw * .17 : -vw * .17), y: 0, ry: i % 2 ? -22 : 22, rx: 6, rz: i % 2 ? 2 : -2, s: 1 };
+  // ---------- mola: a página segue a rolagem com leve sobra, como as molas espaciais do M3E ----------
+  let sy = scrollY, sv = 0, lastT = performance.now(), running = false, waveOn = false;
+  const K = 160, C = 2 * Math.sqrt(K) * .72;
+  function step(now) {
+    const dt = Math.min(.033, (now - lastT) / 1000); lastT = now;
+    const target = scrollY;
+    if (reduce) { sy = target; sv = 0; } else { sv += (K * (target - sy) - C * sv) * dt; sy += sv * dt; }
+    render(sy, now);
+    const moving = Math.abs(target - sy) > .3 || Math.abs(sv) > .3;
+    if (moving || waveOn) requestAnimationFrame(step);
+    else { running = false; sy = target; render(sy, now); }
+  }
+  function kick() { if (!running) { running = true; lastT = performance.now(); requestAnimationFrame(step); } }
+
+  // ---------- indicador de progresso ondulado (M3E) ----------
+  function wave(prog, now) {
+    const w = waveBox.clientWidth, mid = 5, gap = 8, end = w * prog;
+    const amp = reduce ? 0 : 3 * clamp(end / 60), len = 40, phase = reduce ? 0 : now / 1000 * 2.4;
+    let d = "";
+    if (end > 1) for (let x = 0; x <= end; x += 2) d += (x ? "L" : "M") + x.toFixed(1) + "," + (mid + Math.sin(x / len * Math.PI * 2 - phase) * amp).toFixed(2);
+    $("wActive").setAttribute("d", d);
+    const ts = end > 1 ? end + gap + 2 : 0;
+    $("wTrack").setAttribute("d", ts < w - 8 ? `M${ts},${mid}L${w - 8},${mid}` : "");
+    $("wStop").setAttribute("cx", w - 2); $("wStop").setAttribute("cy", mid);
+    waveOn = prog > .001 && prog < .999 && !reduce;
   }
 
   let shown = -1, lastVideo = false;
-  function frame() {
-    const y = scrollY;
+  function render(y, now) {
     const total = document.documentElement.scrollHeight - vh;
-    $("progress").style.width = (y / Math.max(1, total)) * 100 + "%";
+    wave(clamp(y / Math.max(1, total)), now);
+    appbar.classList.toggle("raised", y > 8);
 
-    // posição contínua: -1..0 no hero, 0..N-1 nas telas, >N-1 no final
     const anchor = y + vh * .5;
     let pos = -1;
-    for (let k = 0; k < segs.length; k++) {
-      const s = segs[k];
-      if (anchor >= s.top) pos = (k - 1) + clamp((anchor - s.top) / s.h);
-    }
-    // hero: 0 no topo
-    const heroT = clamp(y / (segs[0].h * .9));
-    const endT = clamp((anchor - segs[segs.length - 1].top) / (segs[segs.length - 1].h * .55));
+    for (let k = 0; k < segs.length; k++) if (anchor >= segs[k].top) pos = (k - 1) + clamp((anchor - segs[k].top) / segs[k].h);
+    const heroT = clamp(y / (segs[0].h * .85));
+    const L = segs[segs.length - 1];
+    const endT = clamp((anchor - L.top) / L.h);
+    const fin = ease(band(endT, 0, .22));
 
-    // tela atual e transição: cada trecho fica parado no meio e muda nos 30% finais
     let i = Math.floor(pos), f = pos - i;
     if (pos < 0) { i = 0; f = 0; }
     if (i >= N - 1) { i = N - 1; f = 0; }
-    const p = i < N - 1 ? ease(band(f, .66, 1)) : 0;
-    const from = SCREENS[i], to = SCREENS[Math.min(i + 1, N - 1)];
-    const A = pose(i), B = pose(Math.min(i + 1, N - 1));
+    const p = i < N - 1 ? ease(band(f, .64, 1)) : 0;
+    const next = Math.min(i + 1, N - 1), from = SCREENS[i], to = SCREENS[next];
+    const A = pose(i), B = pose(next);
     let x = lerp(A.x, B.x, p), yy = lerp(A.y, B.y, p), rx = lerp(A.rx, B.rx, p), ry = lerp(A.ry, B.ry, p), rz = lerp(A.rz, B.rz, p), sc = 1, z = 0;
+    ry += (i % 2 ? 1 : -1) * Math.sin(f * Math.PI) * 5;
 
-    // movimento lento enquanto o texto fica parado (a tela "respira")
-    const idle = Math.sin((f) * Math.PI);
-    ry += (i % 2 ? 1 : -1) * idle * 6; yy += -idle * 10;
-
-    // transição até a próxima tela
-    let showIdx = i, fx = to.fx, xSpin = 0, ySpin = 0, inner = null;
+    // transição 3D entre telas
+    let showIdx = i, xs = 0, ys = 0, inner = null;
     if (p > 0) {
-      if (fx === "spinY") { // gira de lado: troca a tela quando está de perfil
-        ySpin = p < .5 ? p * 2 * 90 : -90 + (p - .5) * 2 * 90; showIdx = p < .5 ? i : i + 1; z = -Math.sin(p * Math.PI) * 220;
-      } else if (fx === "flipX") { // capota para frente
-        xSpin = p < .5 ? -p * 2 * 90 : 90 - (p - .5) * 2 * 90; showIdx = p < .5 ? i : i + 1; z = -Math.sin(p * Math.PI) * 260;
-      } else if (fx === "zoom") { // mergulha na tela e sai do outro lado
-        sc = 1 + Math.sin(p * Math.PI) * .06; z = Math.sin(p * Math.PI) * 60; inner = "fade";
-      } else { inner = "slide"; z = -Math.sin(p * Math.PI) * 120; }
+      if (to.fx === "spinY") { ys = p < .5 ? p * 180 : -180 + p * 180; showIdx = p < .5 ? i : next; z = -Math.sin(p * Math.PI) * 200; }
+      else if (to.fx === "flipX") { xs = p < .5 ? -p * 180 : 180 - p * 180; showIdx = p < .5 ? i : next; z = -Math.sin(p * Math.PI) * 240; }
+      else if (to.fx === "fade") { inner = "fade"; z = Math.sin(p * Math.PI) * 50; }
+      else { inner = "slide"; z = -Math.sin(p * Math.PI) * 100; }
     }
 
-    // hero: celular sobe deitado e levanta
-    if (pos < 0 || heroT < 1) {
-      const h = reduce ? 1 : outBack(clamp(heroT));
-      const e = clamp(heroT);
-      rx = lerp(62, rx, h); ry = lerp(0, ry, e); rz = lerp(0, rz, e);
-      x = lerp(0, x, e); yy = lerp(vh * (narrow ? .3 : .36), yy, h); sc = lerp(narrow ? 1.25 : 1.35, sc, e);
+    // entrada: o celular sobe de baixo, inclinado
+    if (heroT < 1) {
+      const e = ease(heroT);
+      rx = lerp(48, rx, e); ry = lerp(0, ry, e); rz = lerp(0, rz, e); x = lerp(0, x, e);
+      yy = lerp(vh * (narrow ? .42 : .5), yy, e); sc = lerp(1.1, 1, e);
     }
+    // saída para o carrossel
+    yy += fin * vh * .7; sc *= 1 - fin * .2;
 
-    // final: celular gira e some, carrossel aparece
-    let fin = 0;
-    if (pos > N - 1 - .02 || endT > 0) {
-      fin = ease(endT);
-      ry += fin * 200; z -= fin * 900; yy -= fin * vh * .1; rx = lerp(rx, 18, fin);
-    }
+    if (reduce) { xs = ys = 0; rx = ry = rz = z = 0; }
+    rig.style.transform = `translate3d(${x}px,${yy}px,${z}px) rotateX(${rx + xs}deg) rotateY(${ry + ys}deg) rotateZ(${rz}deg) scale(${sc})`;
+    rig.style.opacity = 1 - band(fin, .05, .45);
+    rig.style.visibility = fin >= .45 ? "hidden" : "visible";
 
-    if (reduce) { ySpin = xSpin = 0; z = 0; rx = 0; ry = 0; rz = 0; }
-    rig.style.transform = `translate3d(${x}px, ${yy}px, ${z}px) rotateX(${rx + xSpin}deg) rotateY(${ry + ySpin}deg) rotateZ(${rz}deg) scale(${sc})`;
-    rig.style.opacity = 1 - clamp((fin - .55) / .35);
-
-    // brilho e sombra acompanham o giro
-    const totalRy = ry + ySpin;
-    glare.style.setProperty("--glare", (50 + totalRy * 1.6) + "%");
-    shadow.style.transform = `translate3d(${x}px, ${yy * .3}px, 0) scale(${1 - Math.abs(Math.sin((totalRy) * Math.PI / 180)) * .45 + (z < 0 ? z / 2000 : 0)}, 1)`;
-    shadow.style.opacity = (1 - clamp(heroT < 1 ? 1 - heroT : 0)) * (1 - fin);
+    // forma atrás do celular: vira a forma da próxima tela e troca a cor do container
+    const R = rig.offsetWidth * (narrow ? 1.05 : 1.12);
+    blobPath.setAttribute("d", blobD(from.shape, to.shape, p, R, reduce ? 0 : (y / vh) * .35));
+    blobPath.setAttribute("fill", mix(ROLE[from.role], ROLE[to.role], p));
+    const bScale = (heroT < 1 ? lerp(.3, 1, ease(heroT)) : 1) * (1 - ease(band(fin, 0, .4))) * (1 + Math.sin(p * Math.PI) * .06);
+    blob.style.transform = `translate(${x}px, ${yy}px) scale(${bScale})`;
 
     // conteúdo da tela
     shots.forEach((el, k) => {
-      let o = 0, t = "", fl = "";
-      if (inner === "slide" && (k === i || k === i + 1)) {
-        if (k === i) { o = 1; t = `translateX(${-p * 40}%) scale(${1 - p * .12})`; fl = `brightness(${1 - p * .6})`; }
-        else { o = 1; t = `translateX(${(1 - p) * 100}%)`; el.style.boxShadow = "-20px 0 40px rgba(0,0,0,.5)"; }
-      } else if (inner === "fade" && (k === i || k === i + 1)) {
-        if (k === i) { o = 1 - p; t = `scale(${1 + p * .3})`; fl = `blur(${p * 6}px)`; }
-        else { o = p; t = `scale(${1.2 - p * .2})`; }
+      let o = 0, t = "";
+      if (inner === "slide" && (k === i || k === next)) {
+        o = 1; t = k === i ? `translateX(${-p * 30}%) scale(${1 - p * .08})` : `translateX(${(1 - p) * 100}%)`;
+      } else if (inner === "fade" && (k === i || k === next)) {
+        o = k === i ? 1 - p : p; t = k === i ? `scale(${1 + p * .12})` : `scale(${1.08 - p * .08})`;
       } else if (k === showIdx) o = 1;
-      el.style.opacity = o; el.style.transform = t; el.style.filter = fl;
-      el.style.zIndex = k === i + 1 ? 2 : 1;
+      el.style.opacity = o; el.style.transform = t; el.style.zIndex = k === next ? 2 : 1;
     });
-    const vid = shots.find((el, k) => SCREENS[k].video);
-    const vidOn = vid && vid.style.opacity > .1;
+    const vid = shots[1], vidOn = +vid.style.opacity > .1;
     if (vidOn !== lastVideo) { lastVideo = vidOn; vidOn ? vid.play().catch(() => {}) : vid.pause(); }
 
-    // textos: entram de lado com profundidade, saem para cima
+    // textos
     copies.forEach((c, k) => {
-      const local = pos - k; // -1..0 chegando, 0..1 nesta tela
-      let o = 0, ty = 0, tx = 0, r = 0;
-      if (local > -.4 && local < 1) {
-        const inT = ease(band(local, -.35, .05)), outT = k === N - 1 ? ease(band(local, .85, 1.1)) : ease(band(local, .62, .9));
-        o = inT * (1 - outT);
-        const dir = k % 2 ? -1 : 1;
-        tx = (1 - inT) * 60 * dir; ty = -outT * 80 + (1 - inT) * 30; r = (1 - inT) * 12 * dir;
+      const local = pos - k;
+      let o = 0, ty = 0;
+      if (local > -.4 && local < 1.2) {
+        const inT = ease(band(local, -.3, .06));
+        const outT = k === N - 1 ? band(fin, 0, .3) : ease(band(local, .58, .8));
+        o = inT * (1 - outT); ty = (1 - inT) * 48 - outT * 32;
       }
-      if (narrow) { c.style.transform = `translateY(${ty * .5 + (1 - o) * 30}px)`; }
-      else c.style.transform = `translateY(-50%) translate3d(${tx}px, ${ty}px, 0) perspective(800px) rotateY(${r}deg)`;
       c.style.opacity = o;
-      c.classList.toggle("on", o > .5);
+      c.style.visibility = o > .01 ? "visible" : "hidden";
+      c.style.transform = narrow ? `translateY(${(1 - o) * 40}px)` : `translateY(calc(-50% + ${ty}px))`;
     });
 
-    // rótulo flutuante preso ao celular
-    const label = p > .5 ? to.label : from.label;
-    if (chip.textContent !== label) chip.textContent = label;
-    const pw = rig.offsetWidth;
-    const chipSide = (p > .5 ? i + 1 : i) % 2 ? 1 : -1;
-    chip.style.transform = `translate3d(${x + (narrow ? -pw * .5 : chipSide * pw * .62) - (narrow ? 0 : chipSide > 0 ? 0 : chip.offsetWidth)}px, ${yy - pw * 1.05}px, 0)`;
-    chip.style.opacity = clamp(heroT * 1.4 - .4) * (1 - fin) * (1 - Math.sin(p * Math.PI) * .8);
+    // título: fica mais estreito e leve ao sair (eixos wdth e wght da fonte variável)
+    const h = clamp(heroT * 1.6);
+    hero.style.opacity = 1 - clamp(heroT * 1.7);
+    hero.style.visibility = heroT > .6 ? "hidden" : "visible";
+    hero.style.transform = `translateY(${-heroT * 60}px)`;
+    title.style.fontVariationSettings = `"ROND" 100, "opsz" 144, "wdth" ${lerp(112, 75, h)}, "wght" ${lerp(800, 350, h)}`;
 
-    // hero e dica
-    hero.style.opacity = 1 - clamp(heroT * 1.6);
-    hero.style.transform = `translate3d(0, ${-heroT * 80}px, 0) scale(${1 - heroT * .08})`;
-    hint.style.opacity = 1 - clamp(heroT * 4);
+    // barra de ferramentas
+    toolbar.classList.toggle("hide", heroT < .7 || fin > .3);
+    const cur = clamp(Math.round(pos - .15), 0, N - 1);
+    if (cur !== shown) {
+      shown = cur;
+      tools.forEach((b, k) => { b.classList.toggle("on", k === cur); if (k === cur) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current"); });
+    }
 
-    // final
-    finale.style.opacity = clamp((fin - .35) / .4);
-    const R = +ring.dataset.r || 400;
-    ring.style.transform = `translateZ(${-R * 1.1}px) rotateX(-8deg) rotateY(${-(y * .06 + spin) % 360}deg)`;
-    cta.style.opacity = clamp((fin - .6) / .3);
-    cta.style.transform = `translateY(${(1 - clamp((fin - .6) / .3)) * 40}px)`;
-    cta.classList.toggle("on", fin > .8);
-
-    // índice e fundo
-    const cur = clamp(Math.round(pos), 0, N - 1);
-    if (cur !== shown) { shown = cur; dots.forEach((d, k) => d.classList.toggle("on", k === cur)); }
-    document.documentElement.style.setProperty("--gx", (50 + Math.sin(pos * 1.3) * 30) + "%");
-    document.documentElement.style.setProperty("--gy", (30 + Math.cos(pos * .9) * 20) + "%");
-    $("floor").style.setProperty("--floor", (y * .25) + "px");
+    // carrossel
+    finale.style.opacity = clamp((fin - .5) / .45);
+    finale.style.visibility = fin > .5 ? "visible" : "hidden";
+    if (fin > .5) layoutCarousel(band(endT, .22, .92) * (items.length - 1));
   }
 
-  // carrossel final continua girando sozinho enquanto está visível
-  let spin = 0, lastT = 0;
-  function spinLoop(t) {
-    if (lastT && !reduce && +finale.style.opacity > 0) { spin += (t - lastT) * .012; frame(); }
-    lastT = t; requestAnimationFrame(spinLoop);
+  // carrossel M3 de vários tamanhos: o item em foco é grande, os vizinhos encolhem
+  function layoutCarousel(focus) {
+    const W = carousel.clientWidth, H = carousel.clientHeight, gap = 8;
+    // grande (tela inteira), médio nos vizinhos, pequeno nas pontas; o resto sai pelas bordas
+    const large = Math.min(H * .452, W * .5), medium = large * .55, small = Math.max(48, large * .22);
+    const ws = items.map((_, k) => {
+      const d = Math.abs(k - focus);
+      return d < 1 ? lerp(large, medium, d) : d < 2 ? lerp(medium, small, d - 1) : d < 3 ? lerp(small, 0, d - 2) : 0;
+    });
+    const xs = []; let acc = 0;
+    ws.forEach((w) => { xs.push(acc); acc += w + (w > 1 ? gap : 0); });
+    const fi = Math.min(Math.floor(focus), items.length - 1), ff = focus - fi;
+    const c0 = xs[fi] + ws[fi] / 2, c1 = fi + 1 < items.length ? xs[fi + 1] + ws[fi + 1] / 2 : c0;
+    const shift = W / 2 - lerp(c0, c1, ff);
+    items.forEach((it, k) => {
+      it.style.width = ws[k] + "px";
+      it.style.opacity = clamp(ws[k] / small);
+      it.style.transform = `translateX(${xs[k] + shift}px)`;
+      caps[k].style.opacity = Math.abs(k - focus) < .5 ? 1 : 0;
+    });
   }
-  requestAnimationFrame(spinLoop);
-  let ticking = false;
-  const req = () => { if (!ticking) { ticking = true; requestAnimationFrame(() => { ticking = false; frame(); }); } };
-  addEventListener("scroll", req, { passive: true });
-  addEventListener("resize", () => { measure(); req(); });
-  addEventListener("load", () => { measure(); req(); });
-  document.addEventListener("keydown", (e) => {
-    if (e.key !== "ArrowDown" && e.key !== "ArrowUp" && e.key !== "PageDown" && e.key !== "PageUp") return;
-    e.preventDefault();
-    const pos = Math.round(clamp((scrollY + vh * .5 - segs[1].top) / segs[1].h - .3, -1, N));
-    const next = pos + (e.key === "ArrowDown" || e.key === "PageDown" ? 1 : -1);
-    if (next < 0) scrollTo({ top: 0, behavior: "smooth" });
-    else if (next >= N) scrollTo({ top: document.documentElement.scrollHeight, behavior: "smooth" });
-    else goTo(next);
-  });
-  measure(); frame();
+
+  addEventListener("scroll", kick, { passive: true });
+  addEventListener("resize", () => { measure(); kick(); });
+  addEventListener("load", () => { measure(); kick(); });
+  if (document.fonts) document.fonts.ready.then(() => { measure(); kick(); });
+  measure(); render(scrollY, performance.now()); kick();
 })();
 </script>
 </body>
